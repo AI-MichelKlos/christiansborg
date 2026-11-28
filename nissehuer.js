@@ -210,7 +210,7 @@ export const KALENDER = {
     plads: { navn: "Pladsnisse Frede", kort: "Frede", rolle: "Nisse på Slotspladsen. Holder øje med duerne og kongen", hue: "#c8262d", toej: "#5b6570" },
     ting: { navn: "Folketingsnisse Elna", kort: "Elna", pige: true, haar: "#8a6a4a", rolle: "Nisse i Folketinget. Har hørt alle taler siden 1918, de fleste to gange", hue: "#a8252b", toej: "#3a4a5a" },
     slev: { navn: "Køkkenmester Anker", kort: "Anker", rolle: "Køkkennisse i Snapstinget. Har rørt i den samme gryde siden systemskiftet", hue: "#c22a2f", toej: "#8e1f24", bukser: "#3a2a20", forklaede: "#f4f1ea", slev: true },
-    trine: { navn: "Nisse-Trine", kort: "Trine", pige: true, haar: "#3b2a22", rolle: "Nisse i Folketingssalen. Sidder helst på de forreste stole", hue: "#1f7d78", toej: "#c58a2c" },
+    trine: { navn: "Nisse-Trine", kort: "Trine", pige: true, haar: "#7d5a3a", rolle: "Nisse i Folketingssalen. Sidder helst på de forreste stole", hue: "#b3262a", toej: "#2f7a4b", skoert: "#a8252b", bukser: "#2b2326", krave: "#f6f1e6", knapper: "#d9b25a", broche: "#c8262d" },
     bilag: { navn: "Bilag", kort: "Bilag", rolle: "Nisse i Effektiviseringsstyrelsen. Den yngste nisse på Christiansborg", hue: "#59636d", toej: "#2b2f36" },
   },
 

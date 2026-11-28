@@ -6733,41 +6733,64 @@ const INTERIOR = (() => {
       const w=Math.abs(Math.cos(a))*.72+Math.abs(Math.sin(a))*1.14,d=Math.abs(Math.sin(a))*.72+Math.abs(Math.cos(a))*1.14;obstacle(tx,tz,w,d);
       b(.025,.22,.025,dark,tx-.12,y+.9,tz); // desk microphone
     }
-    // Rounded oak rostrum, chair and lower lectern, interpreted from the close photo.
-    b(5.6,.15,12,woodFloor,75.2,y,0);b(2.8,1.2,7.2,wood,74.7,y+.15,0);b(3,.13,7.45,light,74.65,y+1.35,0);
-    for(const z of [-3.4,0,3.4]){mesh(new THREE.CylinderGeometry(.55,.55,1.25,24),wood,73.25,y+.78,z,{parent:g});mesh(new THREE.CylinderGeometry(.58,.58,.12,24),light,73.25,y+1.44,z,{parent:g});}
-    obstacle(74.2,0,4,8);chair(75.3,0,-Math.PI/2,y+.7,true);
-    // Talerstolen. Sources (checked 2026-11): the Folketing speaker's chair and rostrum were drawn by architect Thorvald Jørgensen with the rest of the
-    // Rigsdag furniture, are made of oak (from an old post-mill) and stand in front of the tall windows (https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926);
-    // the hall furniture is oak (https://www.okholm-lighting.dk/en/3/historic-buildings/folketinget-christiansborg-koebenhavn).
-    // No source gives its exact shape or size, so the rounded front, the two low steps, the brass bands and the microphone are ESTIMATED.
+    // Formandspodiet og talerstolen, bygget efter Michels foto af salen (2026-11): hoej egekonstruktion med fyldinger, buet pult,
+    // trappe med groent taeppe langs podiets front og en lav kasseformet talerstol med skraa overflade foran trappen. Maal er anslaet.
     {
-      const R=new THREE.Group();R.position.set(72.1,y,-2.9);g.add(R);
-      const dOak=edge,lOak=light,bras=brass;
-      // D-shaped outline: flat back towards the windows (+x), rounded front towards the hall (-x). hw = half width, xb = back, xf = front.
-      const dShape=(hw,xb,xf)=>{const s=new THREE.Shape();s.moveTo(xb,-hw);s.lineTo(xb,hw);s.lineTo(-.2,hw);s.bezierCurveTo(xf-.1,hw,xf-.1,-hw,-.2,-hw);s.closePath();return s;};
-      const slab=(hw,xb,xf,y0,h,m)=>{const e=new THREE.ExtrudeGeometry(dShape(hw,xb,xf),{depth:h,bevelEnabled:false,curveSegments:8});e.rotateX(-Math.PI/2);return mesh(e,m,0,y0,0,{parent:R,cast:false});};
-      slab(1.55,.55,-1.2,0,.08,dOak);            // lower step
-      slab(1.25,.5,-.95,0,.2,lOak);              // upper step (top at .2, a little above the rostrum floor at .15, so no shared plane)
-      slab(.9,.4,-.55,.2,.04,bras);              // brass foot band
-      slab(.85,.35,-.55,.2,.85,dOak);            // body, dark oak
-      slab(.92,.42,-.62,.97,.08,bras);           // brass band under the top
-      slab(1.0,.45,-.66,1.05,.1,lOak);           // top, light oak (surface at y+1.15 where the hat lies)
-      for(const [zz,ry] of [[-.5,-.3],[0,0],[.5,.3]]){const x=zz===0?-.545:-.49;box(.05,.7,.11,lOak,x,.3,zz,{parent:R,cast:false}).rotation.y=ry;}   // light oak ribs on the front
-      // microphone: brass gooseneck at the back corner of the desk, away from the hat
-      mesh(new THREE.CylinderGeometry(.06,.07,.04,10),bras,.28,1.17,.65,{parent:R,cast:false});
-      mesh(new THREE.CylinderGeometry(.012,.012,.32,6),bras,.28,1.33,.65,{parent:R,cast:false});
-      mesh(new THREE.CylinderGeometry(.012,.012,.2,6),bras,.18,1.49,.65,{parent:R,cast:false,rz:Math.PI/2});
-      mesh(new THREE.CapsuleGeometry(.03,.07,3,6),dark,.06,1.49,.65,{parent:R,cast:false,rz:Math.PI/2});
+      const honey=material('#b88a4a'),honeyD=material('#a87a3c'),honeyL=material('#c19a5a'),pan=material('#8d6330'),mold=material('#6f4d2d'),mat=material('#2f6b4a'),scr=material('#5b7f9c'),pot=material('#8b8f8c'),orange=material('#e08a2a'),leaf=material('#4f7a3a');
+      b(5.4,.15,12,woodFloor,75.3,y,0);
+      // Kernen (stolenes plan, top y+1.05) med lister og fyldinger paa fronten
+      b(2.8,.9,7.2,honey,74.9,y+.15,0);b(.1,.12,7.3,mold,73.47,y+.15,0);b(.1,.06,7.3,mold,73.46,y+1.01,0);
+      for(const z of [-2.7,-.9,.9,2.7])b(.04,.62,1.5,pan,73.485,y+.33,z);
+      // Lave fløje med lille skrivebord og stol (nordre fløj er trappens top)
+      for(const s of [-1,1]){
+        b(2.1,.6,2.22,honey,74.55,y+.15,s*4.69);b(.04,.4,1.7,pan,73.485,y+.25,s*4.69);
+        b(.7,.5,1.6,honey,73.95,y+.75,s*4.69);b(.78,.04,1.68,honeyL,73.95,y+1.25,s*4.69);
+        chair(75,s*4.69,Math.PI/2,y+.75);
+      }
+      // Trappe (tre trin med groent taeppe) og lav vange
+      for(let k=0;k<3;k++){
+        const xk=72.6+.3*k,top=.3+.15*k,z0=-5.78+.02*k,z1=-4-.02*k;
+        b(73.55-xk,top-.15,z1-z0,honey,(xk+73.55)/2,y+.15,(z0+z1)/2);b(.26,.025,z1-z0-.1,mat,xk+.15,y+top,(z0+z1)/2);
+      }
+      const vp=new THREE.Shape();vp.moveTo(72.6,.15);vp.lineTo(73.55,.15);vp.lineTo(73.55,.85);vp.lineTo(72.6,.5);vp.closePath();
+      for(const z of [-5.9,-4.03]){const vg=new THREE.ExtrudeGeometry(vp,{depth:.13,bevelEnabled:false});mesh(vg,honeyD,0,y,z,{parent:g,cast:false});}
+      // Formandens buede pult i tre flader, med fyldinger, skærme og mikrofoner
+      const seg=(xc,zc,ry,cap)=>{
+        const G=new THREE.Group();G.position.set(xc,y+1.05,zc);G.rotation.y=ry;g.add(G);
+        const a=(w,h,d,m,px,py,pz)=>box(w,h,d,m,px,py,pz,{parent:G,cast:false});
+        a(.6,.8,2.3,honey,0,0,0);a(.74,cap,2.42,honeyL,0,.8,0);for(const q of [-.55,.55])a(.03,.55,.95,pan,-.305,.12,q);
+      };
+      seg(74.1,0,0,.05);seg(74.35,2.27,.22,.045);seg(74.35,-2.27,-.22,.045);
+      for(const [z,x] of [[-2.2,74.35],[0,74.2],[2.2,74.35]]){
+        b(.05,.1,.12,dark,x,y+1.9,z);b(.05,.3,.46,dark,x,y+2,z);b(.02,.24,.38,scr,x+.03,y+2.03,z);
+        b(.014,.45,.014,dark,x-.2,y+1.9,z+.3);b(.05,.03,.03,dark,x-.22,y+2.34,z+.3);
+      }
+      mesh(new THREE.CylinderGeometry(.12,.18,.13,14),dark,74,y+1.97,.9,{parent:g}); // lille klokke
+      // Formandens stole: midterste staar hoejest
+      chair(75.2,-2.2,Math.PI/2,y+1.05);chair(75.2,2.2,Math.PI/2,y+1.05);
+      b(1.15,.2,1.15,honeyD,75.2,y+1.05,0);chair(75.2,0,Math.PI/2,y+1.25,true);
+      obstacle(75.4,0,5.6,11.8);
+      // Talerstolen: lav kasse med let skraa overflade (hoejest mod podiet) foran trappen
+      const R=new THREE.Group();R.position.set(72.05,y,-2.9);g.add(R);
+      const prof=new THREE.Shape();prof.moveTo(-.5,0);prof.lineTo(.5,0);prof.lineTo(.5,1.15);prof.lineTo(-.5,1.09);prof.closePath();
+      const eg=new THREE.ExtrudeGeometry(prof,{depth:1.9,bevelEnabled:false});eg.translate(0,0,-.95);
+      mesh(eg,honeyD,0,0,0,{parent:R,cast:false});
+      box(.04,.05,1.96,honeyL,-.48,1.09,0,{parent:R,cast:false});
+      box(.03,.7,1.5,pan,-.505,.15,0,{parent:R,cast:false});
+      for(const s of [-1,1])box(.7,.7,.03,pan,0,.15,s*.95,{parent:R,cast:false});
+      box(.012,.3,.012,dark,.3,1.12,.72,{parent:R,cast:false});box(.1,.03,.03,dark,.25,1.42,.72,{parent:R,cast:false});   // mikrofon ved bagkanten, vaek fra huen
+      obstacle(72.05,-2.9,1.1,2);chair(73.15,-2.9,Math.PI/2,y+.15);
+      // Urtepotte med orange blomster ved siden af talerstolen
+      mesh(new THREE.CylinderGeometry(.3,.26,.5,10),pot,71.95,y+.25,-.8,{parent:g,cast:false});
+      mesh(new THREE.SphereGeometry(.42,8,6),leaf,71.95,y+.7,-.8,{parent:g,cast:false});
+      mesh(new THREE.SphereGeometry(.46,8,6),orange,71.95,y+1.0,-.8,{parent:g,cast:false});
+      obstacle(71.95,-.8,1,1);
     }
-    obstacle(72.1,-2.9,1.5,2.1);
-    b(3.04,.04,7.49,brass,74.65,y+1.32,0); // brass edge line round the chairman's block
-    for(const z of [-3.4,0,3.4])mesh(new THREE.CylinderGeometry(.57,.57,.04,24),brass,73.25,y+1.34,z,{parent:g,cast:false});
-    for(const z of [-2,0,2]){b(.035,.65,.035,dark,73.6,y+1.48,z);b(.08,.08,.15,dark,73.6,y+2.1,z);b(.08,.35,.55,dark,74,y+1.5,z);}
-    mesh(new THREE.CylinderGeometry(.12,.18,.13,14),dark,73.65,y+1.56,.7,{parent:g}); // small bell
     // Neutral screens and a Danish flag beside the front wall.
     for(const z of [-5,5]){b(.12,1.8,3.2,dark,77.45,y+4,z);b(.13,1.55,2.95,material('#304a64'),77.36,y+4.12,z);}
     b(.045,4.7,.045,brass,76,y+.15,7);b(.035,1.5,2,material('#a92d35'),76,y+2.9,8);b(.05,.16,2,white,75.97,y+3.52,8);b(.05,1.5,.16,white,75.97,y+2.9,7.65);
+    // Stort rødt banner med hvidt kors paa oestvaeggen ved siden af vinduet (som paa fotoet): tynde planer, forskudt fra vaeggen
+    {const fm=material('#b3262f');b(.03,3.3,1.2,fm,77.62,y+3.1,-2.55);b(.045,3.3,.26,white,77.62,y+3.1,-2.7);b(.045,.26,1.2,white,77.62,y+4.7,-2.55);}
     // Four schematic white statues in the upper bays.
     for(const z of [-17.35,17.35])for(const x of [49,69]){b(.7,.25,.6,ivory,x,y+6.5,z);mesh(new THREE.CapsuleGeometry(.24,.85,4,8),white,x,y+7.4,z,{parent:g});mesh(new THREE.SphereGeometry(.2,10,8),white,x,y+8.14,z,{parent:g});}
     for(const x of [45,55,65,75])for(const z of [-9,9]){b(.035,2,.035,brass,x,y+9.6,z);mesh(new THREE.SphereGeometry(.5,16,10),glow,x,y+9.45,z,{parent:g});mesh(new THREE.TorusGeometry(.5,.06,6,24),brass,x,y+9.65,z,{parent:g,rx:Math.PI/2});}
