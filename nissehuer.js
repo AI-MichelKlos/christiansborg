@@ -1,5 +1,5 @@
 // Julespil på Christiansborg: »Nissehuejagten«. Nisserne har gemt otte nissehuer på deres yndlingssteder på Slotsholmen.
-// For hver hue, Ida finder, tænder de tre lys på det store juletræ i Rigsdagsgården. Når alle 24 lys brænder, er der fest.
+// For hver hue, Ida finder, tænder de tre lys på det store juletræ i Bibliotekshaven. Når alle 24 lys brænder, kommer alle nisserne hen til Ida.
 // Udarbejdet med AI (Claude) og med begrænset mennesketjek.
 //
 // Alt indhold står i denne fil. Rammen ligger i index.html (afsnittet JULEKALENDER, spil: "huer").
@@ -16,7 +16,7 @@ export const KALENDER = {
   version: 1,
   overskrift: "Christiansborg",
   titel: "Nissehuejagten",
-  forside: "Juletræet i Rigsdagsgården har 24 lys, og alle er slukket. Nisserne har gemt otte nissehuer på deres yndlingssteder på Slotsholmen. For hver hue, du finder, tænder de tre lys på træet.",
+  forside: "Juletræet i Bibliotekshaven har 24 lys, og alle er slukket. Nisserne har gemt otte nissehuer på deres yndlingssteder på Slotsholmen. For hver hue, du finder, tænder de tre lys på træet.",
   gemTekst: "Spillet gemmer selv, så du kan fortsætte på denne telefon eller computer.",
 
   start: {
@@ -25,7 +25,7 @@ export const KALENDER = {
     eyebrow: "En aften i december",
     titel: "Otte huer og et træ",
     replikker: [
-      ["fortaeller", "Det sner på Slotsholmen. Juletræet i Rigsdagsgården har 24 lys, og de er alle sammen slukket."],
+      ["fortaeller", "Det sner på Slotsholmen. Juletræet i Bibliotekshaven har 24 lys, og de er alle sammen slukket."],
       ["Hr. Kirk", "Nisserne har gemt otte nissehuer på deres yndlingssteder. For hver hue, du finder, tænder vi tre lys på træet."],
       ["Hr. Kirk", "Den første kan du se herfra. Den lyser ude på Højbro."],
     ],
@@ -39,8 +39,21 @@ export const KALENDER = {
     { b: "Styring.", t: "Gå med venstre tommel eller W, A, S, D. Hold tommelen helt ude for at løbe. Knappen nederst bruger du til at tale og gå ind." },
   ],
 
-  // juletræet i Rigsdagsgården, til venstre for trappen. Det står der hele tiden og tænder tre lys for hver hue
-  juletrae: { ved: [17.1, 74.6], stor: true, praj: "Juletræet står i Rigsdagsgården, til venstre for trappen til Folketinget." },
+  // juletræet i Bibliotekshaven, øst for bassinet. Det står der hele tiden og tænder tre lys for hver hue.
+  // repliker: hvad nisserne siger, når de har samlet sig om Ida under det tændte træ
+  juletrae: { ved: [100.4, 152.4], stor: true, praj: "Juletræet står i Bibliotekshaven, øst for bassinet.",
+    repliker: {
+      pind: "Jeg har regnet på det. 24 lys koster mindre end en evaluering af, om vi skal have 24 lys.",
+      hov: "Hestene har set træet fra stalden. De mener, der mangler havre i.",
+      slev: "Der er risalamande til alle, når I er færdige med at kigge. Mandlen har jeg gemt til næste år.",
+      kendelse: "Jeg har dækket op til 117 gallamiddage. Det her er første gang, jeg bare står og kigger.",
+      ting: "Jeg har bedt om ordet. Det fik jeg ikke. Så jeg kigger på træet i stedet.",
+      bilag: "Næste år effektiviserer jeg ikke julen. Jeg sender den i høring. Med en meget lang høringsfrist.",
+      bro: "Jeg har holdt øje med træet siden i går. Det har ikke flyttet sig.",
+      bog: "Træet står i min have. Jeg har sat det i alfabetisk orden. Det var nemt, der er kun ét.",
+      taarn: "Jeg tog trappen ned. Jeg tager aldrig elevatoren.",
+      plads: "Duerne er imponerede. Kongen også, tror jeg.",
+    } },
 
   huer: [
     {
@@ -145,63 +158,31 @@ export const KALENDER = {
   ],
 
   // en kort besked, hver gang Ida finder en hue (n af alle). Teksten om næste sted kommer af sig selv
-  fund: (n, alle) => n >= alle ? "Alle huerne er fundet. Gå til juletræet i Rigsdagsgården." : `Tre lys mere tændt på juletræet.`,
+  fund: (n, alle) => n >= alle ? "Alle huerne er fundet. Gå til juletræet i Bibliotekshaven." : `Tre lys mere tændt på juletræet.`,
 
-  traePraj: "Alle huerne er fundet. Gå til juletræet i Rigsdagsgården.",
+  traePraj: "Alle huerne er fundet. Gå til juletræet i Bibliotekshaven.",
   slut: {
     eyebrow: "24 af 24 lys",
     titel: "Glædelig jul på Borgen",
     tekst: [
-      ["fortaeller", "Alle 24 lys brænder på juletræet i Rigsdagsgården, og stjernen i toppen lyser. Ovre fra Holmens Kirke ringer klokken julen ind."],
+      ["fortaeller", "Alle 24 lys brænder på juletræet i Bibliotekshaven, og stjernen i toppen lyser. Ovre fra Holmens Kirke ringer klokken julen ind. Alle nisserne er kommet løbende hen til dig."],
+      ["Hr. Kirk", "Alle otte huer er fundet. Det var forventet. Jeg har allerede noteret det."],
       ["Bilag", "24 lys. Jeg har talt dem to gange. Det stemmer begge gange."],
-      ["Anker", "Der er risalamande i Tårnet. Kom op, hvis du vil finde mandlen."],
     ],
     knap: "Glædelig jul",
   },
 
-  fest: {
-    place: "towerRestaurant",
-    overskrift: "Julefest i Tårnet",
-    vej: "Gå til Kongeporten på Slotspladsen, gå ind, og tag elevatoren op til restauranten.",
-    sekunder: 75,
-    morgen: "Fyrværkeriet er slut, og det bliver lyst over en hvid Slotsholm. Glædelig jul.",
-    // risalamanden med mandlen: tre skåle på et lille bord midt i restauranten. Mandlen ligger i en tilfældig skål.
-    mandel: {
-      at: [440, 3.2],
-      knap: "Tag en skål risalamande",
-      forbi: [
-        [["fortaeller", "Risalamanden er kold og god. Der er ingen mandel."], ["Hr. Kirk", "Det var forventet. Chancen var en ud af tre. Nu er den en ud af to."]],
-        [["fortaeller", "Heller ingen mandel i den skål."], ["Knud", "Jeg har holdt øje med skålene hele aftenen. Ingen har flyttet mandlen. Tror jeg."]],
-      ],
-      fundet: [
-        ["fortaeller", "Der er noget hårdt i risalamanden. Det er mandlen."],
-        ["Anker", "Så er det dig, der får mandelgaven. Hr. Kirk har allerede godkendt udgiften."],
-        ["Bilag", "Jeg foreslog at dele mandlen i otte lige store stykker. Det blev ikke vedtaget."],
-      ],
-      igen: [["Anker", "Mandlen er fundet. Resten er bare risalamande. Der er nok til alle."]],
-      gave: {
-        navn: "Mandelgaven",
-        billede: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240">
-  <ellipse cx="60" cy="104" rx="40" ry="7" fill="#e6dfcc" stroke="#2a2118" stroke-width="3"/>
-  <path d="M38 88v12M50 90v12M70 90v12M82 88v12" stroke="#2a2118" stroke-width="3" stroke-linecap="round"/>
-  <ellipse cx="60" cy="74" rx="34" ry="22" fill="#f2b8c0" stroke="#2a2118" stroke-width="3"/>
-  <circle cx="90" cy="62" r="16" fill="#f2b8c0" stroke="#2a2118" stroke-width="3"/>
-  <path d="M84 48l2-10 8 8z" fill="#e89aa6" stroke="#2a2118" stroke-width="3" stroke-linejoin="round"/>
-  <ellipse cx="102" cy="66" rx="6" ry="5" fill="#e89aa6" stroke="#2a2118" stroke-width="3"/>
-  <circle cx="92" cy="58" r="1.8" fill="#2a2118"/>
-  <path d="M26 70q-8-4-4-10" fill="none" stroke="#2a2118" stroke-width="3" stroke-linecap="round"/>
-  <path d="M70 56l-6-6 0 12z M70 56l6-6 0 12z" fill="#b3262a" stroke="#2a2118" stroke-width="3" stroke-linejoin="round"/>
-</svg>`,
-      },
-    },
-    nisser: {
-      pind: { at: [433.2, -6.2], face: 0, dy: 0.76, replik: "Jeg har regnet på det. 24 lys koster mindre end en evaluering af, om vi skal have 24 lys." },
-      hov: { at: [433.2, 0.8], face: 0, dy: 0.76, replik: "Hestene fik også risalamande. De mente, der manglede havre i." },
-      slev: { at: [433.2, 7.8], face: 0, dy: 0.76, replik: "Ingen spiser risalamande alene på Borgen. Sæt dig. Der er en mandel i en af skålene." },
-      kendelse: { at: [445.8, 0.8], face: 0, dy: 0.76, replik: "Jeg har dækket op til 117 gallamiddage. Det her er den første, hvor jeg selv sidder ned." },
-      ting: { at: [445.8, 7.8], face: 0, dy: 0.76, replik: "Jeg har bedt om ordet. Det fik jeg ikke. Så jeg spiser i stedet." },
-      bilag: { at: [445.8, -6.2], face: 0, dy: 0.76, replik: "Næste år effektiviserer jeg ikke julen. Jeg sender den i høring. Med en meget lang høringsfrist." },
-    },
+  // tilbuddet, når spillet er færdigt: send det videre til en ven
+  del: {
+    titel: "Send julen videre",
+    tekst: "Kender du én, der trænger til en nissehue og et juletræ? Send spillet videre.",
+    besked: "Jeg har lige tændt alle 24 lys på juletræet i Nissehuejagten, et lille julespil fra Christiansborg. Prøv det selv:",
+    url: "https://ai-michelklos.github.io/christiansborg/jul/",
+    knapVen: "Send til en ven",
+    knapLinkedin: "Del på LinkedIn",
+    knapKopier: "Kopiér link",
+    kopieret: "Linket er kopieret",
+    luk: "Luk",
   },
 
   nisser: {

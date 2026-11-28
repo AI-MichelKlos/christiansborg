@@ -3,7 +3,7 @@
 Skrevet 27. november 2026.
 Udarbejdet med AI (Claude) og med begrænset mennesketjek.
 
-Julesporet (`?spor=jul`) er en kort nissehuejagt på telefonen. Der er otte huer, og hver hue tænder tre af de 24 lys på juletræet i Rigsdagsgården. Indholdet står i `nissehuer.js`. Rammen står i afsnittet JULEKALENDER i `index.html` (spil: "huer").
+Julesporet (`?spor=jul`) er en kort nissehuejagt på telefonen. Der er otte huer, og hver hue tænder tre af de 24 lys på juletræet i Bibliotekshaven. Indholdet står i `nissehuer.js`. Rammen står i afsnittet JULEKALENDER i `index.html` (spil: "huer").
 
 ## De otte steder og hvorfor
 
@@ -18,7 +18,7 @@ Ruten er den rækkefølge, vejvisningen foreslår. Man kan tage huerne i hvilken
 7. **Kongen til hest på Slotspladsen.** Huen sidder på Frederik 7.s hoved, så man kan se den fra Udsigten og fra hele pladsen. Man tager den ved at gå helt hen til statuen. Værten er Pladsnisse Frede.
 8. **Folketingssalen.** Huen ligger på talerstolen. Man går op ad trappen til Vandrehallen, gennem døren og ned ad midtergangen mellem de grønne stole. Værten er Folketingsnisse Elna.
 
-Herfra er der cirka 30 m til juletræet ved trappen i Rigsdagsgården, så turen ender naturligt dér.
+Herfra er der cirka 120 m til juletræet i Bibliotekshaven (øst for bassinet), så turen ender i haven. Målet viser vejen.
 
 Udenfor er der en hue ved Højbro, på Marmorbroen, i Bibliotekshaven og på Slotspladsen. Indenfor er der tre: Riddersalen, Stalden og Folketingssalen. Den sidste er Udsigten 44 m oppe. Kun de indgange, der fører til en hue, er åbne.
 
@@ -40,7 +40,7 @@ Den længste strækning er fra Stalden til Bibliotekshaven (476 m). Undervejs ko
 
 ## Slutningen
 
-Når alle otte huer er fundet, står der "Gå til juletræet". 16 m fra træet glider kameraet op ad det i 11 sekunder. Lysene slukker og tænder igen nedefra, så stjernen og lyskæden tænder, Holmens Kirke ringer julen ind, og fyrværkeriet går i gang. Alle nisserne står rundt om træet, og man kan sige glædelig jul til dem. Bagefter peger målet på julefesten i Tårnet, hvor man kan finde mandlen i risalamanden.
+Når alle otte huer er fundet, står der "Gå til juletræet". 16 m fra træet glider kameraet op ad det i 11 sekunder. Lysene slukker og tænder igen nedefra, så stjernen og lyskæden tænder, Holmens Kirke ringer julen ind, og fyrværkeriet går i gang. Bagefter løber alle ti nisser hen til Ida og stiller sig i en rundkreds om hende, og man kan sige glædelig jul til dem. Når de er nået frem, kommer slutkortet, og bagefter tilbydes spillet sendt videre til en ven (delingens eget ark, et link eller LinkedIn). Julefesten i Tårnet med risalamanden og mandelgaven er taget ud.
 
 ## Kilder til nissernes historier
 
@@ -61,7 +61,7 @@ Afprøvet i headless Chromium (Playwright) i telefonstørrelse (390 x 844 med to
 - Alle otte huer: set på vej hen til dem, taget ved at gå tæt på, talt med og gemt. Målet skifter til den næste.
 - Udsigten: indgangen ved Kongeporten, elevatorhallen, valg af Udsigten i etagemenuen, drej rundt, huen tages, og Sigurd kan siges hej til.
 - Folketinget: ind ad døren, op ad trappen, gennem Vandrehallen og ned ad midtergangen til talerstolen med pilens mellemmål (35 sekunder i spillets tid).
-- Slutningen ved træet: kameraturen, lysene, stjernen, klokkerne, fyrværkeriet, slutkortet og nisserne rundt om træet. Bagefter peger målet på festen i Tårnet.
+- Slutningen ved træet: kameraturen, lysene, stjernen, klokkerne, fyrværkeriet, nisserne der løber hen til Ida, slutkortet og delekortet.
 - Et afbrudt spil: tre huer fundet, siden genindlæst. Forsiden viser 9 af 24 lys og tre farvede huer. Fortsæt sætter Ida, hvor hun var, de tre huer er væk, ni lys brænder på træet, og målet er hue 4.
 - Udenfor er strækningerne gået med en figur, der følger pilens vej med spillets egne kollisioner. Porten mellem Slotspladsen og Rigsdagsgården er gået igennem begge veje.
 - Mordgåden, `?spor=krans` og `?spor=kalender24` starter uden JavaScript-fejl.

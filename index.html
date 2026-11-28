@@ -5153,7 +5153,7 @@ function openIntro(help) {
   paused = true; keys.clear(); resetTouch(); GAADE.startKnapper();
   if (help && KAL) { goBtn.textContent = 'Fortsæt'; $('introTitle').textContent = KALDATA.hjaelpTitel || 'Sådan åbner du lågerne'; $('introLead').textContent = ''; }
   else if (help && FX.interior?.on) { goBtn.textContent = 'Fortsæt'; $('introTitle').textContent = FX.interior.place.startsWith('tower')?'Inde i Tårnet':FX.interior.place==='stables'?'Inde i De Kongelige Stalde':FX.interior.place==='courtEntry'?'Højesterets vindfang':FX.interior.place==='pmEntry'?'Statsministeriets forhal':FX.interior.place==='riddersal'?'I Riddersalen':FX.interior.place==='finance'?'Inde i Finansministeriet':FX.interior.place==='reform'?'Inde i Reformministeriet':'Inde i Folketinget'; $('introLead').textContent = 'Snapstinget nås til venstre og betjentstuen til højre ved indgangen. Kompaspartiets gang åbner fra Vandrehallen mod Folketingssalen. Begge ender af Vandrehallen har åbne døre til Folketingssalen og Landstingssalen. Gå op til Vandrehallen og videre gennem en af de to åbne døre til Samtaleværelset. Brug de samme taster eller venstre tommel til at gå. Træk for at kigge. Du kan gå tilbage til døren eller vælge Ud i gården. Interiøret er en foreløbig fortolkning; trappens udformning og forbindelsen til hallen er anslået.'; if(FX.interior.place!=='folketing')$('introLead').textContent=FX.interior.place.startsWith('tower')?'Vælg etage for at komme mellem elevatorhallen, restauranten og Udsigten. Inde i restauranten kan du gå frit mellem bordene og op ad sidetrappen. På Udsigten drejer du blikket og bruger Kikkert. Rummenes mål og forbindelser er tilpasset spillet.':FX.interior.place==='stables'?'Gå langs den brede staldgang mellem marmorsøjlerne og se spiltovene. Gå tilbage til den åbne port eller vælg Gå udenfor for at komme ud til Ridebanen. Rummet er en forenklet fortolkning efter billedreferencer.':FX.interior.place==='riddersal'?'Gå langs gobelinerne og det dækkede langbord. Hoffoureren står ved bordets ende. Gå tilbage til døren og vælg Gå udenfor for at komme ud i Prins Jørgens Gård. Salens mål er anslået, og gobelinerne er ikke kopier af de rigtige.':FX.interior.place==='courtEntry'?'Spillets vindfang er en forenkling. Gå tilbage gennem den åbne dør eller vælg Gå udenfor. Portalen bygger på fotos af de fire søjler, den buede rude og trappen.':FX.interior.place==='pmEntry'?'En lille forhal bag spillets åbne indgang. Dør, skilt og lamper bygger på et officielt foto; forhallens indretning er anslået. Gå tilbage til døren eller vælg Gå udenfor.':FX.interior.place==='finance'?'Garderoben ligger til venstre for foyeren. Følg gangen til forhandlingsrummet. Gå frit rundt, slip joysticket for at stoppe og træk til højre for at kigge. Vælg Gå udenfor for at komme tilbage til Slotspladsen. Rummenes placering er tilpasset spillet.':'Følg gangen til departementschefens kontor, printerområdet og sidedøren. Slip joysticket for at stoppe og træk til højre for at kigge. Handlingsknappen ved sidedøren fører ud på den side af bygningen. Reformministeriet og indretningen er fiktive.'; }
-  else if(help&&FX.tower?.on){goBtn.textContent='Fortsæt';$('introTitle').textContent='Udsigten · 44 m';$('introLead').textContent='Drej rundt med piletasterne, joysticket eller ved at trække. Kikkert zoomer ind. Vælg etage for at komme til restauranten eller elevatorhallen. Slip joysticket for at stoppe med at dreje.';}
+  else if(help&&FX.tower?.on){goBtn.textContent='Fortsæt';$('introTitle').textContent='Udsigten · 44 m';$('introLead').textContent='Drej rundt med piletasterne, joysticket eller ved at trække. Vælg etage for at komme til restauranten eller elevatorhallen. Slip joysticket for at stoppe med at dreje.';}
   else if (help) { goBtn.textContent = 'Fortsæt'; $('introTitle').textContent = 'Sådan opklarer du mordet'; $('introLead').textContent = 'Gå rundt på Slotsholmen og ind i bygningerne. Åbne døre fører ind, og handlingsknappen viser, hvad du kan gøre. Tryk N for notesbogen, R for rygsækken og M for oversigtskortet. Uret går, når Ida går og taler. Går du i stå, kan Bente i betjentstuen give dig et hint, og under Indstillinger kan du slå Næste spor til.'; }
   if (help) visTrin($('introTrin'));
   $('introTrin').hidden = !help;
@@ -6024,11 +6024,11 @@ const TOWER = (() => {
     document.body.classList.add('inTowerView');T.on = true; T.zoom = 0; P.vel.set(0, 0, 0);
     P.face = Math.atan2(OUT[0], OUT[1]); cam.yaw = P.face + Math.PI; cam.pitch = 0.35;   // first she looks out over Slotspladsen
     rail.visible = true; for (const l of labels) l.visible = true;
-    scene.fog.near = 380; scene.fog.far = 900; $('jump').textContent = 'Kikkert'; $('jump').classList.add('long');
+    scene.fog.near = 380; scene.fog.far = 900; $('jump').style.display = 'none';   // no binoculars up here
   }
   function leave() {
     document.body.classList.remove('inTowerView');T.on = false; T.zoom = 0; rail.visible = false; for (const l of labels) l.visible = false;
-    scene.fog.near = fog0[0]; scene.fog.far = fog0[1]; $('jump').textContent = 'Hop'; $('jump').classList.remove('long'); onResize();
+    scene.fog.near = fog0[0]; scene.fog.far = fog0[1]; $('jump').style.display = ''; onResize();
     const [x, z] = T.door; P.pos.set(x, groundAt(x, z, 2), z); P.face = Math.atan2(OUT[0], OUT[1]); P.vel.set(0, 0, 0); P.onGround = true;
     cam.yaw = P.face + Math.PI; cam.pitch = 0.3; camInit = false;
     kid.root.position.copy(P.pos); kid.root.rotation.y = P.face; kid.g.position.y = 0;
@@ -6049,14 +6049,14 @@ const TOWER = (() => {
     if (drag.size) P.face = cam.yaw - Math.PI;
     else { P.face += Math.max(-1, Math.min(1, turn)) * dt * (T.zoom ? 0.35 : 0.9); cam.yaw = P.face + Math.PI; }
     cam.pitch = Math.min(1.25, Math.max(0.05, cam.pitch + Math.max(-1, Math.min(1, tilt)) * dt * 0.7));
-    if (jumpReq) { jumpReq = false; if (!T.busy) { T.zoom = T.zoom ? 0 : 1; tone(T.zoom ? 700 : 900, T.zoom ? 900 : 700, 0, 0.12, 0.04, 'triangle'); } }
+    jumpReq = false;
     P.pos.set(C[0], FLOOR, C[1]); P.onGround = true;
     return true;
   });
   HOOKS.frame.push((dt, t) => {
     if (ride) {   // fade in, count the metres, ding, fade out
       ride.t += dt;
-      if (!ride.swapped && ride.t > 0.5) { ride.swapped = true; if(ride.room){if(T.on)leave();T.busy=false;FX.interior.enter(ride.room);T.busy=true;}else if (ride.up) enter(); else leave(); }
+      if (!ride.swapped && ride.t > 0.5) { ride.swapped = true; if(ride.room){if(T.on)leave();T.busy=false;FX.interior.fraLift=true;FX.interior.enter(ride.room);FX.interior.fraLift=false;T.busy=true;}else if (ride.up) enter(); else leave(); }
       const u = Math.min(1, Math.max(0, (ride.t - 0.5) / 1.6)), m = Math.round(ride.from+(ride.to-ride.from)*u);
       $('liftNum').textContent = m + ' meter';
       ride.hum -= dt; if (ride.hum <= 0 && u > 0 && u < 1) { ride.hum = 0.28; tone(150, 150, 0, 0.2, 0.012, 'triangle'); }
@@ -6064,7 +6064,7 @@ const TOWER = (() => {
       if (ride.t > 2.6) {
         const up = ride.up,room=ride.room; ride = null; T.busy = false;
         if(room){ if(!KAL)toast(room==='towerRestaurant'?'Du er i restauranten, 34 meter over gaden.':'Du er i elevatorhallen ved Kongeporten.'); }
-        else if (up) { toast(firstUp ? `Du er 44 meter oppe. Drej rundt og kig ud over byen. ${isTouch ? 'Tryk på Kikkert' : 'Tryk på mellemrum'} for at kigge langt.` : 'Du er oppe i tårnet igen.'); firstUp = false; }
+        else if (up) { toast(firstUp ? `Du er 44 meter oppe. Drej rundt og kig ud over byen.` : 'Du er oppe i tårnet igen.'); firstUp = false; }
         else if (!KAL) toast('Nu er du nede igen.');
       }
     }
@@ -6721,7 +6721,7 @@ const INTERIOR = (() => {
       const r=new THREE.Group();r.position.set(x,fy,z);r.rotation.y=ry;g.add(r);const add=(w,h,d,m,a,b,c)=>box(w,h,d,m,a,b,c,{parent:r,cast:false});
       const w=large?.85:.62;
       for(const a of [-1,1])for(const c of [-1,1])add(.055,.47,.055,wood,a*(w/2-.05),0,c*.25);
-      add(w,.13,.62,fabric,0,.43,0);add(w,.6,.11,light,0,.55,.28);add(w-.1,.5,.13,fabric,0,.59,.27);
+      add(w,.13,.62,fabric,0,.43,0);add(w,.6,.11,light,0,.55,.28);add(w-.1,.5,.12,fabric,0,.59,.26);   // its back face lies inside the wooden back, so the two never fight over the same plane
       for(const a of [-1,1]){add(.065,.3,.55,light,a*w/2,.55,0);add(.055,.75,.06,light,a*w/2,.5,.3);}
       add(w+.12,.07,.15,light,0,1.18,.29);obstacle(x,z,w+.18,.83);
     }
@@ -7516,7 +7516,8 @@ const INTERIOR = (() => {
     if(I.mayEnter&&!I.mayEnter(place))return;   // a building that is closed in the story
     build(); I.place=place; I.on=true;g.visible=true;world.visible=false;dyn.visible=false;
     I.fog=scene.fog;scene.fog=new THREE.Fog('#ddd1b4',10000,20000);I.bg=scene.background;scene.background=(KAL&&I.udsigt&&I.udsigt(place))||new THREE.Color('#ddd1b4');
-    P.pos.set(I.x+(place==='towerLobby'?400:place==='towerRestaurant'?440:place==='courtEntry'?540:place==='pmEntry'?500:place==='riddersal'?607:place==='finance'?100:place==='stables'?300:place==='reform'?(side?212:200):0),0,place==='towerLobby'?7:place==='towerRestaurant'?11:place==='folketing'?21:place==='courtEntry'?3:place==='pmEntry'?2:place==='riddersal'?0:place==='stables'?18:side?-16:8);P.face=side?-Math.PI/2:place==='riddersal'?Math.PI/2:Math.PI;cam.yaw=P.face+Math.PI;cam.pitch=.12;P.vel.set(0,0,0);keys.clear();
+    P.pos.set(I.x+(place==='towerLobby'?400:place==='towerRestaurant'?440:place==='courtEntry'?540:place==='pmEntry'?500:place==='riddersal'?607:place==='finance'?100:place==='stables'?300:place==='reform'?(side?212:200):0),0,place==='towerLobby'?7:place==='towerRestaurant'?11:place==='folketing'?21:place==='courtEntry'?3:place==='pmEntry'?2:place==='riddersal'?0:place==='stables'?18:side?-16:8);P.face=side?-Math.PI/2:place==='riddersal'?Math.PI/2:Math.PI;if(I.fraLift&&place==='towerLobby')P.face=0;   // out of the lift she looks into the room, not back at the lift
+    cam.yaw=P.face+Math.PI;cam.pitch=.12;P.vel.set(0,0,0);keys.clear();
     document.body.classList.add('inFolketing');document.body.classList.toggle('inTowerRooms',place.startsWith('tower'));$('indoorExit').textContent=place==='towerRestaurant'?'Til elevatorhallen':place==='folketing'?'Ud i gården':'Gå udenfor';showPoi(null);if(!KAL||place.startsWith('tower'))toast(place==='towerLobby'?'Gå hen til elevatoren eller vælg en etage.':place==='towerRestaurant'?'Udforsk restauranten. Trappen og etagevalget fører til Udsigten.':place==='stables'?'Følg den brede staldgang mellem marmorsøjlerne.':place==='courtEntry'?'Du er i spillets forenklede vindfang. Udgangen fører tilbage gennem søjleportalen.':place==='pmEntry'?'Du er i spillets forenklede forhal. Udgangen fører til Prins Jørgens Gård.':place==='riddersal'?'Riddersalen er ved at blive dækket op til aftenens gallamiddag.':place==='finance'?'Garderoben er til venstre. Forhandlingsrummet ligger lige fremme.':place==='reform'?'Udforsk kontoret, printerområdet og gangen til sidedøren.':'Snapstinget er til venstre og betjentstuen til højre. Kompaspartiet ligger ved Vandrehallen.');
   }
   function leave(side=false,transfer=false) {
@@ -7588,7 +7589,7 @@ const INTERIOR = (() => {
     const from=I.place==='towerRestaurant'?34+P.pos.y:0;
     leave(false,true);TOWER.go(place!=='towerLobby',place==='view'?null:place,from);
   }
-  const viewBadge=document.createElement('div');viewBadge.id='towerViewBadge';viewBadge.innerHTML='<strong>Udsigten · 44 m</strong><small>Drej blikket · Kikkert zoomer</small>';hud.appendChild(viewBadge);
+  const viewBadge=document.createElement('div');viewBadge.id='towerViewBadge';viewBadge.innerHTML='<strong>Udsigten · 44 m</strong><small>Drej blikket</small>';hud.appendChild(viewBadge);
   const floors=document.createElement('select');floors.id='towerFloors';floors.className='sticker btn';floors.setAttribute('aria-label','Vælg etage i Tårnet');floors.innerHTML='<option value="">Vælg etage…</option><option value="towerLobby">Elevatorhallen · 0 m</option><option value="towerRestaurant">Restauranten · 34 m</option><option value="view">Udsigten · 44 m</option>';hud.appendChild(floors);
   floors.addEventListener('change',()=>{const place=floors.value;floors.value='';if(!place||TOWER.busy)return;if(TOWER.on){if(place!=='view')TOWER.go(false,place);}else liftTo(place);});
   I.liftTo=liftTo;
@@ -9453,7 +9454,7 @@ const KALENDER = (() => {
       const raekke = el('div', 'huerRaekke');
       HUER.forEach((h, i) => { const f = G.huer.includes(h.id), b = el('span', 'huerIkon' + (f ? ' fundet' : '')); b.innerHTML = hueSvg(h, f); b.title = f ? h.navn : 'Ikke fundet endnu'; b.style.setProperty('--d', i * 0.07 + 's'); raekke.append(b); });
       forsideGrid.append(raekke);
-      forsideTekst.textContent = G.traeSet ? 'Alle 24 lys brænder på juletræet. Glædelig jul.' : n >= NH ? 'Alle huerne er fundet. Gå til juletræet i Rigsdagsgården, og se det tændt.' : n ? `${n} af ${NH} huer er fundet, og ${lit} af ${N} lys brænder.` : 'Find otte nissehuer, og tænd alle 24 lys på juletræet.';
+      forsideTekst.textContent = G.traeSet ? 'Alle 24 lys brænder på juletræet. Glædelig jul.' : n >= NH ? 'Alle huerne er fundet. Gå til juletræet i Bibliotekshaven, og se det tændt.' : n ? `${n} af ${NH} huer er fundet, og ${lit} af ${N} lys brænder.` : 'Find otte nissehuer, og tænd alle 24 lys på juletræet.';
       return;
     }
     if (KR) {
@@ -10102,7 +10103,7 @@ const KALENDER = (() => {
         body.append(det);
       }
     }
-    if (trae) body.append(el('p', 'gdIntro', `Juletræet i Rigsdagsgården har ${a} af ${N} lys tændt.`));
+    if (trae) body.append(el('p', 'gdIntro', `Juletræet i ${K.juletrae.stor ? 'Bibliotekshaven' : 'Rigsdagsgården'} har ${a} af ${N} lys tændt.`));
     if (a) {   // the protocol so far, in the order of the paragraphs
       const pro = el('details', 'kalProtokol'), sum = el('summary', '', a >= N ? 'Læs hele protokollen' : `Læs protokollen (${a} af ${N} stykker)`), ol = el('ol');
       for (let nr = 1; nr <= N; nr++) { const li = el('li', S.aabnet.includes(nr) ? '' : 'mangler', S.aabnet.includes(nr) && L[nr] ? L[nr].stykke : '...'); ol.append(li); }
@@ -10358,15 +10359,15 @@ const KALENDER = (() => {
     g.scale.setScalar(st); return { g, ind, tip };
   }
   const T_ = TOWER;
-  const taarnPunkt = (f, ud = 0.95) => { const [gx, gz] = T_.gallery(f); return [gx + Math.sin(f) * ud, gz + Math.cos(f) * ud]; };
+  const taarnPunkt = (f, ud = 0.95, sid = 0) => { const [gx, gz] = T_.gallery(f); return [gx + Math.sin(f) * ud + Math.cos(f) * sid, gz + Math.cos(f) * ud - Math.sin(f) * sid]; };   // sid: to the left of the view
   if (HU) for (const h of HUER) {
-    const erUde = !!h.ude, erInde = !!h.inde, taarn = !!h.taarn, st = erUde ? 2.1 * (h.ude.stor || 1) : taarn ? 0.9 : 1.5 * (h.inde.stor || 1);
+    const erUde = !!h.ude, erInde = !!h.inde, taarn = !!h.taarn, st = erUde ? 2.1 * (h.ude.stor || 1) : taarn ? 0.5 : 1.5 * (h.inde.stor || 1);
     const m = hueMesh(h, st), o = { h, ...m, ude: erUde, inde: erInde, taarn, st, tagT: 0, x: 0, y: 0, z: 0, r: 0 };
     const glod = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.glow, color: '#ffe0a0', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 }));
-    glod.position.y = 0.25; glod.scale.setScalar(erInde ? 2.6 : 1.9); o.g.add(glod); o.glod = glod;
+    glod.position.y = 0.25; glod.scale.setScalar(erInde ? 2.6 : taarn ? 0.9 : 1.9); o.g.add(glod); o.glod = glod;
     if (erUde) { o.x = h.ude.x; o.z = h.ude.z; o.y = h.ude.abs ? h.ude.y : groundAt(o.x, o.z, 30) + h.ude.y; o.r = h.ude.r || 3.4; gruppe.add(o.g); }
     else if (erInde) { o.x = h.inde.x; o.z = h.inde.z; o.y = (h.inde.gulv ? I.floor : 0) + h.inde.y; o.r = h.inde.r || (h.inde.place === 'stables' ? 3.4 : 2.6); inde.add(o.g); }
-    else { [o.x, o.z] = taarnPunkt(h.taarn.f); o.y = T_.FLOOR + 1.12; gruppe.add(o.g); }
+    else { [o.x, o.z] = taarnPunkt(h.taarn.f, 1.5, -0.25); o.y = T_.FLOOR + 1.62; gruppe.add(o.g); }   // on the top rail, a few metres in front of her
     o.g.position.set(o.x, o.y, o.z); if (erInde && h.inde.rot != null) o.g.rotation.y = h.inde.rot * Math.PI / 180;
     if (erUde) {   // a soft column of light over the next hat
       const straale = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 1.1, 16, 14, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe6a8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
@@ -10377,7 +10378,7 @@ const KALENDER = (() => {
     const ns = K.nisser[h.nisse]; if (!ns) continue;
     const f = nisseFigur(ns), v = h.vaert || {}, rod = erInde ? inde : gruppe; rod.add(f.root); f.root.visible = false;
     let vx, vz, vy, face;
-    if (taarn) { [vx, vz] = taarnPunkt(h.taarn.f + 0.2, 0.9); vy = T_.FLOOR + 1.05; face = h.taarn.f + Math.PI; }
+    if (taarn) { [vx, vz] = taarnPunkt(h.taarn.f, 1.9, 0.5); vy = T_.FLOOR; face = h.taarn.f + Math.PI; }   // beside the hat, in the same view
     else { vx = v.x; vz = v.z; face = (v.face || 0) * Math.PI / 180; vy = erUde ? groundAt(vx, vz, 30) : (v.gulv ? I.floor : 0); }
     if (v.balle) {   // Gerda stands on a bale of straw
       const hb = 0.5, bg = new THREE.Group(), straa = new THREE.MeshStandardMaterial({ color: '#d9b45a', roughness: 1 }), baand = new THREE.MeshStandardMaterial({ color: '#8a6a3a', roughness: 1 });
@@ -10407,7 +10408,7 @@ const KALENDER = (() => {
     const h = o.h; if (S.huer.includes(h.id)) return;
     S.huer.push(h.id); gem(); o.tagT = 0.001; vink.id = null;
     const p = o.g.getWorldPosition(new THREE.Vector3()), n = S.huer.length;
-    bjaelder(9); chime([523, 659, 784, 1047, 1319], 0.05); gnist(p.x, p.y + 0.3 * o.st, p.z, 0, 0, 70);
+    bjaelder(9); chime([523, 659, 784, 1047, 1319], 0.05); gnist(p.x, p.y + 0.3 * o.st, p.z, 0, 0, o.taarn ? 16 : 70);   // up in the tower the hat is close, so fewer sparks
     if (trae) trae.boelge = 1;
     flyvSvg(hueSvg(h, true, 140), () => {
       toast(n >= NH ? `Hue ${n} af ${NH}. Alle ${N} lys brænder. ${K.traePraj}` : `Hue ${n} af ${NH}. ${Math.round(n * PR)} af ${N} lys brænder på træet.`);
@@ -10425,7 +10426,7 @@ const KALENDER = (() => {
   HOOKS.frame.push(dt => {
     if (!cer) return;
     cer.t += dt;
-    const tx = trae.x, tz = trae.z, ty = trae.g.position.y, [fx, fz] = FT.n, sx = fz, sz = -fx;   // the yard side of the tree, away from the palace
+    const tx = trae.x, tz = trae.z, ty = trae.g.position.y, dl = Math.hypot(cer.p0.x - tx, cer.p0.z - tz) || 1, fx = (cer.p0.x - tx) / dl, fz = (cer.p0.z - tz) / dl, sx = fz, sz = -fx;   // the side of the tree she comes from
     const u = Math.min(1, cer.t / CER_T), e = u * u * (3 - 2 * u);
     const p1 = new THREE.Vector3(tx + fx * 15 - sx * 9, ty + 2.2, tz + fz * 15 - sz * 9), p2 = new THREE.Vector3(tx + fx * 17 + sx * 8, ty + 12.5, tz + fz * 17 + sz * 8);
     const kurve = new THREE.CatmullRomCurve3([cer.p0, p1, p2]);
@@ -10437,19 +10438,54 @@ const KALENDER = (() => {
     if (cer.t > 3.2 && !cer.klokke) { cer.klokke = true; klokker(); chime([523, 659, 784, 1047, 1319, 1568], 0.06); gnist(tx, ty + trae.top + 0.4, tz, 0, 0, 90); }
     if (cer.t > CER_T) {
       const v = cer.var_; cer = null; paused = v; camInit = false;
-      const sl = K.slut; GAADE.scene({ eyebrow: sl.eyebrow, title: sl.titel, lines: sl.tekst, btn: sl.knap || 'Videre' });
+      startSamling();
     }
   });
-  // the nisser round the lit tree: all the hosts, the cook and Bilag, on the yard side
+  // the nisser round the lit tree: all the hosts, the cook and Bilag. When the tree is lit they run over to Ida and gather round her
   const TRAENISSER = [];
   if (HU && trae) {
-    const ids = [...new Set([...HUER.map(h => h.nisse), 'slev', 'bilag'])].filter(id => K.nisser[id]), [fx, fz] = FT.n;
-    const a0 = Math.atan2(fx, fz);
+    const ids = [...new Set([...HUER.map(h => h.nisse), 'slev', 'bilag'])].filter(id => K.nisser[id]);
     ids.forEach((id, i) => {
-      const a = a0 - 1.25 + 2.5 * i / Math.max(1, ids.length - 1), r = 6.2 + (i % 2) * 1.1, x = trae.x + Math.sin(a) * r, z = trae.z + Math.cos(a) * r;
+      const a = 2 * Math.PI * i / ids.length + 0.4, r = 6.2 + (i % 2) * 1.1, x = trae.x + Math.sin(a) * r, z = trae.z + Math.cos(a) * r;
       const f = nisseFigur(K.nisser[id]); f.root.visible = false; gruppe.add(f.root);
-      TRAENISSER.push({ id, f, x, z, y: groundAt(x, z, 4), face: Math.atan2(trae.x - x, trae.z - z), yaw: 0 });
+      TRAENISSER.push({ id, f, x, z, y: groundAt(x, z, 4), face: Math.atan2(trae.x - x, trae.z - z), yaw: 0, kom: null, gaa: i * 1.7 });
     });
+  }
+  let samling = null;
+  function startSamling() {
+    const n = TRAENISSER.length, px = P.pos.x, pz = P.pos.z, fa = P.face, frit = (x, z) => !inBuilding(x, z) && Math.hypot(x - trae.x, z - trae.z) > 4.4;
+    samling = { t: 0, dur: 7.5, scene: false };
+    TRAENISSER.forEach((t, i) => {
+      const a = fa + (i - (n - 1) / 2) * 0.44, r = 3 + (i % 2) * 1.05;
+      let mx = px + Math.sin(a) * r, mz = pz + Math.cos(a) * r;
+      const dt_ = Math.hypot(mx - trae.x, mz - trae.z); if (dt_ < 5.2) { mx = trae.x + (mx - trae.x) / (dt_ || 1) * 5.2; mz = trae.z + (mz - trae.z) / (dt_ || 1) * 5.2; }
+      let sx = t.x, sz = t.z;
+      for (let k = 0; k < 14; k++) {   // a start 15 to 20 metres away, in the open, with a clear way to her
+        const b = a + 0.9 * ((k % 2) ? 1 : -1) * Math.ceil(k / 2) * 0.5, rr = 15 + (i % 3) * 2.5, ax = px + Math.sin(b) * rr, az = pz + Math.cos(b) * rr;
+        let ok = frit(ax, az); for (let q = 1; q < 8 && ok; q++) ok = frit(ax + (mx - ax) * q / 8, az + (mz - az) * q / 8);
+        if (ok) { sx = ax; sz = az; break; }
+      }
+      t.kom = { sx, sz, mx, mz, d0: i * 0.22 }; t.x = sx; t.z = sz; t.y = groundAt(sx, sz, 4);
+    });
+  }
+  // ---- the end: offer to send the game on to a friend, by the phone's own share sheet, a link or LinkedIn
+  function visDel() {
+    const D = K.del; if (!D) return;
+    let kort_ = document.getElementById('delKort');
+    if (!kort_) {
+      kort_ = document.createElement('div'); kort_.id = 'delKort'; kort_.className = 'overlay';
+      kort_.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-labelledby="delTitel"><h2 id="delTitel"></h2><p class="lead" id="delTekst"></p><div id="delKnapper" style="display:grid;gap:10px;margin-top:14px"></div><p id="delStatus" class="lead" style="min-height:1.4em;margin-top:8px" aria-live="polite"></p></div>';
+      document.body.appendChild(kort_);
+      const knap = (txt, run, alt) => { const b = document.createElement('button'); b.type = 'button'; b.className = alt ? 'go alt' : 'go'; b.textContent = txt; b.addEventListener('click', run); kort_.querySelector('#delKnapper').appendChild(b); return b; };
+      const url = D.url || (location.origin + location.pathname), status = t => { kort_.querySelector('#delStatus').textContent = t; };
+      const kopier = async () => { try { await navigator.clipboard.writeText(url); status(D.kopieret); } catch (e) { window.prompt(D.knapKopier, url); } };
+      knap(D.knapVen, async () => { if (navigator.share) { try { await navigator.share({ title: K.titel, text: D.besked, url }); } catch (e) { /* closed by her */ } } else kopier(); });
+      knap(D.knapLinkedin, () => { window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url), '_blank', 'noopener'); }, true);
+      knap(D.knapKopier, kopier, true);
+      knap(D.luk, () => { kort_.hidden = true; paused = false; canvas.focus(); }, true);
+    }
+    kort_.querySelector('#delTitel').textContent = D.titel; kort_.querySelector('#delTekst').textContent = D.tekst; kort_.querySelector('#delStatus').textContent = '';
+    kort_.hidden = false; paused = true; keys.clear(); if (typeof resetTouch === 'function') resetTouch(); P.vel.set(0, 0, 0); kort_.querySelector('button').focus();
   }
   const vink = { id: null, best: Infinity, t0: 0 };
   function huerFrame(dt) {
@@ -10489,13 +10525,25 @@ const KALENDER = (() => {
     }
     // the end
     if (trae && n >= NH && !S.traeSet && ude_ && !paused && $('scene').hidden && Math.hypot(P.pos.x - trae.x, P.pos.z - trae.z) < 16) startCer();
+    if (samling) {
+      samling.t += dt;
+      if (!samling.scene && samling.t > samling.dur) { samling.scene = true; const sl = K.slut; GAADE.scene({ eyebrow: sl.eyebrow, title: sl.titel, lines: sl.tekst, btn: sl.knap || 'Videre', efter: () => visDel() }); }
+    }
     for (const t of TRAENISSER) {
-      const vis = !!S.traeSet && ude_ && Math.hypot(P.pos.x - t.x, P.pos.z - t.z) < 90; t.f.root.visible = vis; if (!vis) continue;
-      t.f.root.position.set(t.x, t.y, t.z);
-      const dist = Math.hypot(P.pos.x - t.x, P.pos.z - t.z), want = dist < 5 && !cer ? Math.atan2(P.pos.x - t.x, P.pos.z - t.z) : t.face;
-      t.yaw += angDiff(want, t.yaw) * (1 - Math.exp(-dt * 2)); t.f.root.rotation.y = t.yaw;
-      if (typeof animatePresence === 'function') animatePresence(t.f, dt, true); nisseLiv(t.f, cer ? 2 : dist);
-      if (!paused && !cer && dist < 2.4) { const ns = K.nisser[t.id], rep = K.fest?.nisser?.[t.id]?.replik; offerAction({ id: 'hu-jul', label: `Sig glædelig jul til ${ns.kort || ns.navn}`, prio: 8, run: () => GAADE.scene({ eyebrow: 'Ved juletræet', title: ns.navn, lines: [[ns.kort || ns.navn, rep || 'Glædelig jul! Se, hvor det lyser.']], btn: 'Glædelig jul' }) }); }
+      const vis = !!S.traeSet && !cer && ude_ && Math.hypot(P.pos.x - t.x, P.pos.z - t.z) < 90; t.f.root.visible = vis; if (!vis) continue;
+      let gaar = false;
+      if (t.kom) {   // running over to Ida
+        const k = Math.min(1, Math.max(0, (samling.t - t.kom.d0) / (samling.dur - 2.6))), e = k * k * (3 - 2 * k), px_ = t.x, pz_ = t.z;
+        t.x = t.kom.sx + (t.kom.mx - t.kom.sx) * e; t.z = t.kom.sz + (t.kom.mz - t.kom.sz) * e; t.y = groundAt(t.x, t.z, 4);
+        if (k > 0 && k < 1) { gaar = true; t.gaa += dt * 11; t.face = Math.atan2(t.kom.mx - px_ || 0.0001, t.kom.mz - pz_ || 0.0001); if (Math.hypot(t.x - px_, t.z - pz_) < 1e-5) t.face = Math.atan2(t.kom.mx - t.x, t.kom.mz - t.z); t.yaw = t.face; }
+        if (k >= 1) { t.kom = null; t.face = Math.atan2(P.pos.x - t.x, P.pos.z - t.z); }
+      }
+      t.f.root.position.set(t.x, t.y + (gaar ? Math.abs(Math.sin(t.gaa)) * 0.12 : 0), t.z);
+      t.f.legs?.forEach((l, i) => { l.hip.rotation.x = gaar ? Math.sin(t.gaa + i * Math.PI) * 0.8 : 0; });
+      const dist = Math.hypot(P.pos.x - t.x, P.pos.z - t.z), want = (dist < 6 || samling) && !cer ? Math.atan2(P.pos.x - t.x, P.pos.z - t.z) : t.face;
+      t.yaw += angDiff(want, t.yaw) * (1 - Math.exp(-dt * (gaar ? 8 : 2))); t.f.root.rotation.y = t.yaw;
+      if (typeof animatePresence === 'function') animatePresence(t.f, dt, true); if (!gaar) nisseLiv(t.f, cer ? 2 : dist);
+      if (!paused && !cer && dist < 2.4) { const ns = K.nisser[t.id], rep = K.juletrae?.repliker?.[t.id]; offerAction({ id: 'hu-jul', label: `Sig glædelig jul til ${ns.kort || ns.navn}`, prio: 8, run: () => GAADE.scene({ eyebrow: 'Ved juletræet', title: ns.navn, lines: [[ns.kort || ns.navn, rep || 'Glædelig jul! Se, hvor det lyser.']], btn: 'Glædelig jul' }) }); }
     }
   }
   // what to do now (the card in the top left corner): the next hat, the place and an arrow with the distance at once.
@@ -10506,7 +10554,7 @@ const KALENDER = (() => {
     let id, hvad, hvor, maalP = null, lokal = null, pil = null, altid = true, kort_ = null;   // the arrow shows the way at once
     const h = naesteHue();
     if (!h && !S.traeSet) { id = 'trae'; hvad = 'Gå til juletræet'; kort_ = 'Juletræet';
-      if (T_.on) hvor = 'Kør ned igen. ' + K.juletrae.praj; else if (I.on) hvor = (I.place === 'folketing' ? 'Gå ud i Rigsdagsgården. ' : 'Gå ud igen. ') + K.juletrae.praj;
+      if (T_.on) hvor = 'Kør ned igen. ' + K.juletrae.praj; else if (I.on) hvor = (I.place === 'folketing' ? 'Gå ud i gården. ' : 'Gå ud igen. ') + K.juletrae.praj;
       else { hvor = K.juletrae.praj; maalP = [trae.x, trae.z]; altid = true; } }
     else if (!h) {
       const iFest = I.on && I.place === K.fest?.place;
@@ -10708,7 +10756,7 @@ const KALENDER = (() => {
   return kal;
 })();
 
-window.__cb = { kal: KALENDER, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries }), INTRO, MAAL, TIPS, lys: () => ev, MAPVIEW, PAV, WAYFIND, COURT_ENTRY, PM_ENTRY, PRESS, GARDEN, STABLE_ENTRY, QUAYS, quaySurfaceAt, groundAt, landSpot, INTERIOR, TOWER, SWANS, FOUNTAIN, FT, PM, GUARDS, FT_CARS, MYBOAT, boatFits, lowAt, rawWater, P, cam, kid, POIS, HORSES, BOATS, VEHICLES, FAMILIES, TOURISTS, START_WALKERS, ACT, ARCHES, setEvening, renderer, waterAt, gaade: GAADE.test, laas: LAAS, personer: PERSONER, aar: AAR1942, start: () => goBtn.click(), tp: (x, z, f = P.face) => { P.pos.set(x, 0, z); P.face = f; cam.yaw = f + Math.PI; camInit = false; startBlend = 1; }, peek: (y) => { cam.yaw = y; lastDragEnd = clockT + 30; }, keys, spot: (x, z) => groundAt(x, z, 99) - archH(x, z) + (inBuilding(x, z) ? 100 : 0), bigMap: (w) => { mapCv.width = w; mapCv.height = Math.round(w * (MZ1 - MZ0) / (MX1 - MX0)); buildMapBase(); return mapBase; }, frames: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) for (const hk of HOOKS.frame) hk(dt, clockT + i * dt); }, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) updPlayer(dt); return P.pos.toArray().map(v => +v.toFixed(1)); } };
+window.__cb = { FX, kal: KALENDER, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries }), INTRO, MAAL, TIPS, lys: () => ev, MAPVIEW, PAV, WAYFIND, COURT_ENTRY, PM_ENTRY, PRESS, GARDEN, STABLE_ENTRY, QUAYS, quaySurfaceAt, groundAt, landSpot, INTERIOR, TOWER, SWANS, FOUNTAIN, FT, PM, GUARDS, FT_CARS, MYBOAT, boatFits, lowAt, rawWater, P, cam, kid, POIS, HORSES, BOATS, VEHICLES, FAMILIES, TOURISTS, START_WALKERS, ACT, ARCHES, setEvening, renderer, waterAt, gaade: GAADE.test, laas: LAAS, personer: PERSONER, aar: AAR1942, start: () => goBtn.click(), tp: (x, z, f = P.face) => { P.pos.set(x, 0, z); P.face = f; cam.yaw = f + Math.PI; camInit = false; startBlend = 1; }, peek: (y) => { cam.yaw = y; lastDragEnd = clockT + 30; }, keys, spot: (x, z) => groundAt(x, z, 99) - archH(x, z) + (inBuilding(x, z) ? 100 : 0), bigMap: (w) => { mapCv.width = w; mapCv.height = Math.round(w * (MZ1 - MZ0) / (MX1 - MX0)); buildMapBase(); return mapBase; }, frames: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) for (const hk of HOOKS.frame) hk(dt, clockT + i * dt); }, step: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) updPlayer(dt); return P.pos.toArray().map(v => +v.toFixed(1)); } };
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {});
 
 </script>
