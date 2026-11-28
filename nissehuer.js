@@ -192,7 +192,10 @@ export const KALENDER = {
     trine: {
       place: "folketing", at: [67.5, 2.3], face: -90, knap: "Sig hej til Trine", sted: "Folketingssalen",
       replik: [
-        ["Trine", "Goddag. Jeg har nogle ting på hjerte, men det må vente lidt."],
+        ["Trine", "Goddag. Jeg husker den 19. juni 1918. Den dag gik Elna Munch fra Det Radikale Venstre op på talerstolen som den første kvinde."],
+        ["Trine", "Der var et lovforslag om lærere ved skolerne. Mænd kunne være fastansat, til de fyldte 70 år. Kvinder kun, til de fyldte 65."],
+        ["Trine", "Elna Munch mente ikke, det hang sammen. Hun sagde: »Paa Forhaand er der ingen Grund til at tro, at Kvinder giver tidligere op end Mænd.«"],
+        ["Trine", "Det er en kort sætning. Men den kan man godt blive siddende ved, når man sidder på forreste række."],
       ],
     },
   },
