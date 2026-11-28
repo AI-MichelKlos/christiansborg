@@ -99,9 +99,9 @@ export const KALENDER = {
       farve: "#7a3f8f", kant: "#f4f1ea",
       nisse: "bog", vaert: { x: 63.4, z: 182.2, face: 40 },
       historie: [
-        ["Ellen", "Du står på en havnebund. Her lå Christian 4.s krigshavn fra omkring år 1600, med Tøjhuset på den ene side og Proviantgården på den anden."],
-        ["Ellen", "Havnen blev fyldt op i 1860'erne, og haven blev anlagt ovenpå i 1920."],
-        ["Ellen", "Kierkegaard har lånt huen. Han har ikke sagt noget til det. Men han tænker nok over det."],
+        ["Helle", "Du står på en havnebund. Her lå Christian 4.s krigshavn fra omkring år 1600, med Tøjhuset på den ene side og Proviantgården på den anden."],
+        ["Helle", "Havnen blev fyldt op i 1860'erne, og haven blev anlagt ovenpå i 1920."],
+        ["Helle", "Kierkegaard har lånt huen. Han har ikke sagt noget til det. Men han tænker nok over det."],
       ],
     },
     {
@@ -209,7 +209,7 @@ export const KALENDER = {
     kendelse: { navn: "Hofdame Thyra", kort: "Thyra", pige: true, haar: "#5a3a26", rolle: "Taffelnisse i De Kongelige Repræsentationslokaler. Har dækket op til 117 gallamiddage", hue: "#7a1f24", toej: "#b52a2e", skoert: "#2e6446", bukser: "#2b2326", krave: "#f6f1e6", knapper: "#d9b25a", broche: "#c8262d" },
     bro: { navn: "Brovogter Knud", kort: "Knud", rolle: "Nisse på Marmorbroen. Har holdt øje med pavillonerne i mere end 280 år", hue: "#2f5fa8", toej: "#5a4a3a", bukser: "#3a3a3a" },
     hov: { navn: "Staldmester Gerda", kort: "Gerda", pige: true, hoetyv: true, haar: "#b8743a", rolle: "Staldnisse i De Kongelige Stalde. Har aldrig haft fri en juleaften", hue: "#a8252b", toej: "#7a5a3a" },
-    bog: { navn: "Bibliotekar Ellen", kort: "Ellen", pige: true, haar: "#d9d2c4", rolle: "Nisse i Det Kongelige Bibliotek. Har læst alle bøgerne og er begyndt forfra", hue: "#7a3f8f", toej: "#3f5a4a" },
+    bog: { navn: "Bibliotekar Helle", kort: "Helle", pige: true, haar: "#d9d2c4", rolle: "Nisse i Det Kongelige Bibliotek. Har læst alle bøgerne og er begyndt forfra", hue: "#7a3f8f", toej: "#3f5a4a" },
     taarn: { navn: "Tårnnisse Sigurd", kort: "Sigurd", rolle: "Bor 44 meter oppe i Tårnet. Tager aldrig elevatoren", hue: "#d69a1f", toej: "#4a5560" },
     plads: { navn: "Pladsnisse Frede", kort: "Frede", rolle: "Nisse på Slotspladsen. Holder øje med duerne og kongen", hue: "#c8262d", toej: "#5b6570" },
     ting: { navn: "Folketingsnisse Elna", kort: "Elna", pige: true, haar: "#8a6a4a", rolle: "Nisse i Folketinget. Har hørt alle taler siden 1918, de fleste to gange", hue: "#a8252b", toej: "#3a4a5a" },

@@ -13,7 +13,7 @@ Ruten er den rækkefølge, vejvisningen foreslår. Man kan tage huerne i hvilken
 2. **Riddersalen.** Huen ligger for enden af det lange gallabord. Man går hele salen igennem langs bordet, lysekronerne og vægtæpperne. Værten er Hofdame Thyra.
 3. **Marmorbroen.** Huen ligger på balustraden midt på broen. Man ser pavillonerne, Ridebanen og slottet bag dem. Værten er Brovogter Knud.
 4. **De Kongelige Stalde.** Huen ligger på skillevæggen ind til en bås, lige ved en af de hvide heste. Når man går ind ad staldporten, ser man den skråt fremme til højre og samtidig ned ad hele staldgangen med marmorsøjlerne. Værten er Staldmester Gerda.
-5. **Bibliotekshaven.** Huen sidder på Søren Kierkegaards hoved ved bassinet, med springvandet og det gamle bibliotek bagved. Værten er Bibliotekar Ellen. H.C. Andersen går også tur her.
+5. **Bibliotekshaven.** Huen sidder på Søren Kierkegaards hoved ved bassinet, med springvandet og det gamle bibliotek bagved. Værten er Bibliotekar Helle. H.C. Andersen går også tur her.
 6. **Udsigten i Tårnet.** Huen ligger på rækværket ud mod Børsen og dragespiret. Man kører op med elevatoren og drejer rundt, til man ser huen. På vejen rundt ser man hele byen og kongen til hest nede på Slotspladsen. Værten er Tårnnisse Sigurd.
 7. **Kongen til hest på Slotspladsen.** Huen sidder på Frederik 7.s hoved, så man kan se den fra Udsigten og fra hele pladsen. Man tager den ved at gå helt hen til statuen. Værten er Pladsnisse Frede.
 8. **Folketingssalen.** Huen ligger på talerstolen. Man går op ad trappen til Vandrehallen, gennem døren og ned ad midtergangen mellem de grønne stole. Værten er Folketingsnisse Elna.
