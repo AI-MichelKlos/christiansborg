@@ -50,7 +50,7 @@ export const KALENDER = {
       farve: "#c8262d", kant: "#f4f1ea",
       nisse: "pind", vaert: { x: -10.2, z: -169.4, face: 250 },
       historie: [
-        ["Hr. Kirk", "Vidste du, at den tyske sociolog Niklas Luhmann beskrev julen som et privat system af gensidig beskatning til fordel for detailhandlen? En skat, som selv Folketinget ikke har behøvet at vedtage!"],
+        ["Hr. Kirk", "Vidste du, at den tyske sociolog Niklas Luhmann kaldte julen en gensidig beskatning til fordel for handlen? En skat, som selv Folketinget ikke har behøvet at vedtage!"],
         ["Hr. Kirk", "Kig ned i kanalen. Dernede padler min nabo i kajak hver dag i december. Han kalder det motion. Jeg har noteret det som en ikke-budgetteret aktivitet."],
       ],
     },
