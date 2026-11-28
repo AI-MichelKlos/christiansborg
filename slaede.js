@@ -369,12 +369,18 @@ export function slaede(H) {
   }
 
   // ---------------------------------------------------------------- state
-  const S = { tur: false, s: 0, kurve: null, len: 0, ret: 1, vent: 50 + Math.random() * 40, fase: 0, vink: 0, sagt: false, ho: 0, klokke: 0, frys: false, manuel: null, ture: 0, byggetMs: 0, afst: 999 };
+  const S = { tur: false, s: 0, kurve: null, len: 0, ret: 1, vent: H.ofte ? 20 + Math.random() * 15 : 50 + Math.random() * 40, fase: 0, vink: 0, sagt: false, ho: 0, klokke: 0, frys: false, manuel: null, ture: 0, byggetMs: 0, afst: 999 };
   const FART = 13;   // metres a second along the route
   function start(nr, ret) {
     klar();
-    const k = kurver[nr ?? Math.floor(Math.random() * kurver.length)];
+    const k = nr && nr.getLength ? nr : kurver[nr ?? Math.floor(Math.random() * kurver.length)];
     Object.assign(S, { tur: true, kurve: k, len: k.getLength(), ret: ret ?? (Math.random() < 0.5 ? 1 : -1), s: 0, sagt: Math.random() < 0.35, ho: 0, ture: S.ture + 1 });
+  }
+  // a pass that is flown low past Ida herself: it comes in over the roofs, dips to a few metres beside her and climbs away
+  function naerTur(pos) {
+    const a = Math.random() * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a), sg_ = Math.random() < 0.5 ? 1 : -1, sx = -dz * sg_, sz = dx * sg_, y0 = pos.y || 0;
+    const q = (l, y, side) => new THREE.Vector3(pos.x + dx * l + sx * side, y0 + y, pos.z + dz * l + sz * side);
+    const c = new THREE.CatmullRomCurve3([q(-300, 60, 30), q(-150, 30, 24), q(-60, 12, 18), q(0, 7, 15), q(60, 11, 18), q(160, 26, 24), q(320, 60, 30)], false, 'centripetal'); c.arcLengthDivisions = 300; return c;
   }
   const P = new THREE.Vector3(), T = new THREE.Vector3(), T2 = new THREE.Vector3(), cam = new THREE.Vector3();
   const punkt = (s, ud, tan) => { const u = Math.max(0, Math.min(1, S.ret > 0 ? s / S.len : 1 - s / S.len)); S.kurve.getPointAt(u, ud); if (tan) { S.kurve.getTangentAt(u, tan); if (S.ret < 0) tan.negate(); } };
@@ -460,14 +466,14 @@ export function slaede(H) {
       rig.visible = false; if (gnist && gnist.visible) gnister(dt, pos, false);
       if (!aktiv() || ind) return;
       S.vent -= dt;
-      if (S.vent <= 0 && fald() > 0.15) start();   // only sets out while it snows; the pass is then flown to the end
+      if (S.vent <= 0 && (H.ofte || fald() > 0.15)) { if (H.ofte && pos && Math.random() < 0.7) start(naerTur(pos), Math.random() < 0.5 ? 1 : -1); else start(); }   // in the hat hunt he comes often and often low; otherwise only while it snows
       return;
     }
     if (S.manuel) {   // for testing: a fixed place
       const m = S.manuel; rig.position.set(m[0], m[1], m[2]); rig.rotation.set(m[4] || 0, m[3], m[5] || 0, 'YXZ');
     } else {
       if (!S.frys) S.s += FART * dt;
-      if (S.s >= S.len) { S.tur = false; rig.visible = false; S.vent = 150 + Math.random() * 120; return; }
+      if (S.s >= S.len) { S.tur = false; rig.visible = false; S.vent = H.ofte ? 55 + Math.random() * 45 : 150 + Math.random() * 120; return; }
       punkt(S.s, P, T); punkt(Math.min(S.len, S.s + 6), T2);
       const yaw = yawAf(T), yaw2 = Math.atan2(T2.x - P.x, T2.z - P.z), drej_ = vinkel(yaw2 - yaw);
       rig.position.copy(P); rig.position.y += Math.sin(t * 1.1) * 0.35;
@@ -500,6 +506,7 @@ export function slaede(H) {
   // for testing: start a pass on a route (0 or 1) and direction (1 or -1) at a distance s along it, or place the team by hand
   const test = {
     S, RUTER, kurver,
+    naer: (pos, ret = 1) => { start(naerTur(pos), ret); return { len: +S.len.toFixed(1) }; },
     start: (nr = 0, ret = 1, s = 0) => { start(nr, ret); S.s = s; return { len: +S.len.toFixed(1) }; },
     stil: (x, y, z, yaw = 0, pitch = 0, roll = 0) => { klar(); S.manuel = [x, y, z, yaw, pitch, roll]; },
     slip: () => { S.manuel = null; },
