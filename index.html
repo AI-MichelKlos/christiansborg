@@ -3729,6 +3729,9 @@ TX.sandstone = ctex(128, 128, (g, w, h) => { g.fillStyle = '#cdbf9f'; g.fillRect
 TX.sandstone.repeat.set(1 / 3.6, 1 / 2.4);
 const MINISTRY = { flag: null };
 const MINISTRY_DOORS = {};
+// Nissehuejagten: only the buildings with a hat inside have open doors. The others stand closed, so nobody is invited in.
+const AABNE_DOERE = (KAL && KALDATA.spil === 'huer') ? new Set(KALDATA.huer.map(h => h.indgang).filter(Boolean)) : null;
+const doerLukket = key => !!AABNE_DOERE && !AABNE_DOERE.has(key);
 // Open portals are placed in front of the outdoor collision shell. Crossing the
 // threshold loads a walkable interior; the exterior footprint remains solid.
 function ministryPortal(key,e,title,t=.5) {
@@ -3740,7 +3743,7 @@ function ministryPortal(key,e,title,t=.5) {
   add(2.7,3.4,.05,tm('#151b19'),0,0,.5);
   for(const a of [-1,1]){
     add(.35,3.8,.55,stone,a*1.55,0,.4);
-    const leaf=new THREE.Group();leaf.position.set(a*1.27,0,.62);leaf.rotation.y=a*1.48;r.add(leaf);
+    const leaf=new THREE.Group();leaf.position.set(a*1.27,0,.62);leaf.rotation.y=doerLukket(key)?0:a*1.48;r.add(leaf);
     add(1.25,3.25,.12,wood,-a*.625,0,0,leaf);
     for(const y of [.25,1.3,2.35]){add(.96,.72,.06,gold,-a*.625,y,.08,leaf);add(.86,.62,.08,wood,-a*.625,y+.05,.11,leaf);}
     add(.06,.22,.12,gold,-a*1.08,1.3,.2,leaf);
@@ -3766,7 +3769,7 @@ const PM_ENTRY=(()=>{
   add(5.4,5.5,.22,pale,0,0,.35);add(2.9,3.8,.035,tm('#151917'),0,.48,.5);
   for(const side of [-1,1]){
     add(.42,4.25,.5,pale,side*1.72,.32,.55);
-    const leaf=new THREE.Group();leaf.position.set(side*1.35,.48,.62);leaf.rotation.y=side*1.48;r.add(leaf);
+    const leaf=new THREE.Group();leaf.position.set(side*1.35,.48,.62);leaf.rotation.y=doerLukket('pmEntry')?0:side*1.48;r.add(leaf);
     add(1.33,3.7,.14,dark,-side*.665,0,0,leaf);
     for(const y of [.25,1.4,2.55]){add(1.05,.92,.06,trim,-side*.665,y,.1,leaf);add(.87,.73,.08,dark,-side*.665,y+.09,.13,leaf);}
     add(.065,.22,.12,gold,-side*1.14,1.45,.22,leaf);
@@ -3805,7 +3808,7 @@ const COURT_ENTRY=(()=>{
   b(11,10,.3,pale,0,.72,.1);b(4.2,4.8,.04,dark,0,.72,.31);
   for(const a of [-1,1]){
     b(.35,5,.45,cap,a*2.3,.72,.45);
-    const leaf=new THREE.Group();leaf.position.set(a*2.05,.72,.5);leaf.rotation.y=a*1.48;r.add(leaf);
+    const leaf=new THREE.Group();leaf.position.set(a*2.05,.72,.5);leaf.rotation.y=doerLukket('courtEntry')?0:a*1.48;r.add(leaf);
     b(2.03,4.65,.15,wood,-a*1.015,0,0,leaf);
     for(const xx of [-.48,.48])for(const y of [.2,1.55,2.9]){
       b(.83,1.12,.06,dark,-a*1.015+xx,y,.12,leaf);b(.61,.87,.07,glass,-a*1.015+xx,y+.12,.16,leaf);
@@ -4092,7 +4095,18 @@ FT.loc = (x, z) => { const dx = x - FT.A[0], dz = z - FT.A[1]; return [dx * FT.u
     box(3.2, 0.4, 0.5, stone, lx, 5.0, 0.3, { parent: g, edges: true });
     if (lx) { const d = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.8), toon('#ffffff', { map: TX.churchDoor })); d.position.set(lx, 1.2 + 1.9, 0.24); g.add(d); }
   }
-  const hole = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.8), dark); hole.position.set(0, 3.1, 0.22); g.add(hole);
+  // the open door shows a lit hall (painted with some depth) rather than a black hole
+  const hall = !KAL ? null : ctex(220, 380, (c, W, H) => {
+    const wall = c.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, '#f6e6b4'); wall.addColorStop(0.6, '#e8cf8a'); wall.addColorStop(1, '#c9a862'); c.fillStyle = wall; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#b98f4c'; c.beginPath(); c.moveTo(0, 0); c.lineTo(46, 70); c.lineTo(46, 300); c.lineTo(0, H); c.fill();      // the left side wall in perspective
+    c.beginPath(); c.moveTo(W, 0); c.lineTo(W - 46, 70); c.lineTo(W - 46, 300); c.lineTo(W, H); c.fill();                      // the right one
+    c.fillStyle = '#fff3c9'; c.fillRect(70, 96, 80, 150);                                                                       // a bright doorway at the back
+    c.fillStyle = '#7a5a34'; c.fillRect(66, 92, 88, 6); c.fillRect(66, 92, 6, 156); c.fillRect(148, 92, 6, 156);
+    for (let k = 0; k < 7; k++) { const y = 300 + k * 11, ins = 46 - k * 6.5; c.fillStyle = k % 2 ? '#d8bc80' : '#ead3a0'; c.fillRect(ins, y, W - 2 * ins, 11); }   // the stairs up
+    c.fillStyle = '#8a2c2c'; c.fillRect(W / 2 - 22, 300, 44, 80);                                                                // a red carpet
+    const gl = c.createRadialGradient(W / 2, 40, 4, W / 2, 40, 90); gl.addColorStop(0, 'rgba(255,248,214,.95)'); gl.addColorStop(1, 'rgba(255,248,214,0)'); c.fillStyle = gl; c.fillRect(0, 0, W, 160);   // a chandelier
+  }, { wrap: false });
+  const hole = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.8), KAL ? new THREE.MeshBasicMaterial({ map: hall }) : dark); hole.position.set(0, 3.1, 0.22); g.add(hole);
   FT.leaves = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * 1.1, 1.2, 0.27); p.rotation.y = s < 0 ? 1.45 : -1.45; p.userData.noMerge = true; g.add(p); const b = box(1.1, 3.8, 0.08, wood, -s * 0.55, 0, 0, { parent: p, edges: true }); return p; });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(7, 0.875), toon('#ffffff', { map: TX.ftSign })); sign.position.set(0, 6.5, 0.52); g.add(sign);
   box(7.2, 1.05, 0.18, tm('#1f3d33'), 0, 5.97, 0.42, { parent: g, cast: false });
