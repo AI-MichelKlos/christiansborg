@@ -6737,7 +6737,32 @@ const INTERIOR = (() => {
     b(5.6,.15,12,woodFloor,75.2,y,0);b(2.8,1.2,7.2,wood,74.7,y+.15,0);b(3,.13,7.45,light,74.65,y+1.35,0);
     for(const z of [-3.4,0,3.4]){mesh(new THREE.CylinderGeometry(.55,.55,1.25,24),wood,73.25,y+.78,z,{parent:g});mesh(new THREE.CylinderGeometry(.58,.58,.12,24),light,73.25,y+1.44,z,{parent:g});}
     obstacle(74.2,0,4,8);chair(75.3,0,-Math.PI/2,y+.7,true);
-    b(1.2,.9,1.8,wood,72.1,y+.15,-2.9);b(1.4,.1,2,light,72.1,y+1.05,-2.9);obstacle(72.1,-2.9,1.5,2.1);
+    // Talerstolen. Sources (checked 2026-11): the Folketing speaker's chair and rostrum were drawn by architect Thorvald Jørgensen with the rest of the
+    // Rigsdag furniture, are made of oak (from an old post-mill) and stand in front of the tall windows (https://user-9y8ca5x.cld.bz/RigsdagenPaaChristiansborg-1926);
+    // the hall furniture is oak (https://www.okholm-lighting.dk/en/3/historic-buildings/folketinget-christiansborg-koebenhavn).
+    // No source gives its exact shape or size, so the rounded front, the two low steps, the brass bands and the microphone are ESTIMATED.
+    {
+      const R=new THREE.Group();R.position.set(72.1,y,-2.9);g.add(R);
+      const dOak=edge,lOak=light,bras=brass;
+      // D-shaped outline: flat back towards the windows (+x), rounded front towards the hall (-x). hw = half width, xb = back, xf = front.
+      const dShape=(hw,xb,xf)=>{const s=new THREE.Shape();s.moveTo(xb,-hw);s.lineTo(xb,hw);s.lineTo(-.2,hw);s.bezierCurveTo(xf-.1,hw,xf-.1,-hw,-.2,-hw);s.closePath();return s;};
+      const slab=(hw,xb,xf,y0,h,m)=>{const e=new THREE.ExtrudeGeometry(dShape(hw,xb,xf),{depth:h,bevelEnabled:false,curveSegments:8});e.rotateX(-Math.PI/2);return mesh(e,m,0,y0,0,{parent:R,cast:false});};
+      slab(1.55,.55,-1.2,0,.08,dOak);            // lower step
+      slab(1.25,.5,-.95,0,.2,lOak);              // upper step (top at .2, a little above the rostrum floor at .15, so no shared plane)
+      slab(.9,.4,-.55,.2,.04,bras);              // brass foot band
+      slab(.85,.35,-.55,.2,.85,dOak);            // body, dark oak
+      slab(.92,.42,-.62,.97,.08,bras);           // brass band under the top
+      slab(1.0,.45,-.66,1.05,.1,lOak);           // top, light oak (surface at y+1.15 where the hat lies)
+      for(const [zz,ry] of [[-.5,-.3],[0,0],[.5,.3]]){const x=zz===0?-.545:-.49;box(.05,.7,.11,lOak,x,.3,zz,{parent:R,cast:false}).rotation.y=ry;}   // light oak ribs on the front
+      // microphone: brass gooseneck at the back corner of the desk, away from the hat
+      mesh(new THREE.CylinderGeometry(.06,.07,.04,10),bras,.28,1.17,.65,{parent:R,cast:false});
+      mesh(new THREE.CylinderGeometry(.012,.012,.32,6),bras,.28,1.33,.65,{parent:R,cast:false});
+      mesh(new THREE.CylinderGeometry(.012,.012,.2,6),bras,.18,1.49,.65,{parent:R,cast:false,rz:Math.PI/2});
+      mesh(new THREE.CapsuleGeometry(.03,.07,3,6),dark,.06,1.49,.65,{parent:R,cast:false,rz:Math.PI/2});
+    }
+    obstacle(72.1,-2.9,1.5,2.1);
+    b(3.04,.04,7.49,brass,74.65,y+1.32,0); // brass edge line round the chairman's block
+    for(const z of [-3.4,0,3.4])mesh(new THREE.CylinderGeometry(.57,.57,.04,24),brass,73.25,y+1.34,z,{parent:g,cast:false});
     for(const z of [-2,0,2]){b(.035,.65,.035,dark,73.6,y+1.48,z);b(.08,.08,.15,dark,73.6,y+2.1,z);b(.08,.35,.55,dark,74,y+1.5,z);}
     mesh(new THREE.CylinderGeometry(.12,.18,.13,14),dark,73.65,y+1.56,.7,{parent:g}); // small bell
     // Neutral screens and a Danish flag beside the front wall.
@@ -10347,6 +10372,25 @@ const KALENDER = (() => {
   // and the garland come on, the bells ring and the fireworks start. The nisser then celebrate round the tree.
   let cer = null;   // the end at the tree: { t, var_ }
   const HUO = [], VAERTER = [];
+  // extra nisser who stand in a room without holding a hat (K.salnisser), e.g. Nisse-Trine in the Folketing chamber
+  const SALNISSER = [];
+  if (HU) for (const [id, p] of Object.entries(K.salnisser || {})) {
+    const ns = K.nisser[id]; if (!ns) continue;
+    const f = nisseFigur(ns); f.root.visible = false; inde.add(f.root);
+    const face = (p.face || 0) * Math.PI / 180;
+    SALNISSER.push({ id, ns, p, f, face, yaw: face, klods: false });
+  }
+  function salnisserFrame(dt) {
+    for (const n of SALNISSER) {
+      const her = started && I.on && I.place === n.p.place; n.f.root.visible = her; if (!her) continue;
+      const [ax, az] = n.p.at;
+      if (!n.klods) { n.klods = true; I.obstacles.push([ax - 0.4, ax + 0.4, az - 0.4, az + 0.4]); }
+      n.f.root.position.set(ax, I.height(ax, az) + (n.p.dy || 0), az);
+      const dist = Math.hypot(P.pos.x - I.x - ax, P.pos.z - az), want = dist < 7 ? Math.atan2(P.pos.x - I.x - ax, P.pos.z - az) : n.face;
+      if (!paused) { n.yaw += angDiff(want, n.yaw) * (1 - Math.exp(-dt * 2)); n.f.root.rotation.y = n.yaw; if (typeof animatePresence === 'function') animatePresence(n.f, dt, dist < 4); nisseLiv(n.f, dist); }
+      if (!paused && !cer && dist < 2.8) offerAction({ id: 'sal-' + n.id, label: n.p.knap || `Sig hej til ${n.ns.kort || n.ns.navn}`, prio: 9, run: () => GAADE.scene({ eyebrow: n.p.sted, title: n.ns.navn, lines: n.p.replik, btn: 'Tak' }) });
+    }
+  }
   const hueMat = c => toon(c, { emissive: c, emissiveIntensity: 0.25 });
   function hueMesh(h, st) {   // a knitted nisse hat: a soft cone with a floppy tip, a fur brim and a pom-pom
     const g = new THREE.Group(), kant = h.kant || '#f4f1ea', ind = new THREE.Group(); g.add(ind);
@@ -10523,6 +10567,7 @@ const KALENDER = (() => {
       if (!paused) { v.yaw += angDiff(want, v.yaw) * (1 - Math.exp(-dt * 2)); f.root.rotation.y = v.yaw; if (typeof animatePresence === 'function') animatePresence(f, dt, dist < 4); nisseLiv(f, dist); }
       if (!paused && !cer && dist < (o.ude ? 3.3 : 2.8)) offerAction({ id: 'hu-hej', label: `Sig hej til ${v.ns.kort || v.ns.navn}`, prio: 9, run: () => hils(v.h) });
     }
+    salnisserFrame(dt);
     // the end
     if (trae && n >= NH && !S.traeSet && ude_ && !paused && $('scene').hidden && Math.hypot(P.pos.x - trae.x, P.pos.z - trae.z) < 16) startCer();
     if (samling) {

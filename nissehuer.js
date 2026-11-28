@@ -185,6 +185,18 @@ export const KALENDER = {
     luk: "Luk",
   },
 
+  // ekstra nisser, der står i et rum uden at holde en hue (i modsætning til værterne under huer).
+  // at: [x, z] i rummets egne koordinater, face: grader (0 = mod +z, -90 = mod -x), replik: lister af [hvem, tekst].
+  // MIDLERTIDIG TEKST: udskift replikkerne her.
+  salnisser: {
+    trine: {
+      place: "folketing", at: [67.5, 2.3], face: -90, knap: "Sig hej til Trine", sted: "Folketingssalen",
+      replik: [
+        ["Trine", "Goddag. Jeg har nogle ting på hjerte, men det må vente lidt."],
+      ],
+    },
+  },
+
   nisser: {
     pind: { navn: "Hr. Kirk", kort: "Hr. Kirk", rolle: "Kontornisse i Finansministeriet siden 1849", hue: "#a8252b", toej: "#6f7780", bukser: "#4c525b", kontor: { vest: "#3c424b", sloejfe: "#b3262a" } },
     kendelse: { navn: "Hofdame Thyra", kort: "Thyra", pige: true, haar: "#5a3a26", rolle: "Taffelnisse i De Kongelige Repræsentationslokaler. Har dækket op til 117 gallamiddage", hue: "#7a1f24", toej: "#b52a2e", skoert: "#2e6446", bukser: "#2b2326", krave: "#f6f1e6", knapper: "#d9b25a", broche: "#c8262d" },
@@ -195,6 +207,7 @@ export const KALENDER = {
     plads: { navn: "Pladsnisse Frede", kort: "Frede", rolle: "Nisse på Slotspladsen. Holder øje med duerne og kongen", hue: "#c8262d", toej: "#5b6570" },
     ting: { navn: "Folketingsnisse Elna", kort: "Elna", pige: true, haar: "#8a6a4a", rolle: "Nisse i Folketinget. Har hørt alle taler siden 1918, de fleste to gange", hue: "#a8252b", toej: "#3a4a5a" },
     slev: { navn: "Køkkenmester Anker", kort: "Anker", rolle: "Køkkennisse i Snapstinget. Har rørt i den samme gryde siden systemskiftet", hue: "#c22a2f", toej: "#8e1f24", bukser: "#3a2a20", forklaede: "#f4f1ea", slev: true },
+    trine: { navn: "Nisse-Trine", kort: "Trine", pige: true, haar: "#3b2a22", rolle: "Nisse i Folketingssalen. Sidder helst på de forreste stole", hue: "#1f7d78", toej: "#c58a2c" },
     bilag: { navn: "Bilag", kort: "Bilag", rolle: "Nisse i Effektiviseringsstyrelsen. Den yngste nisse på Christiansborg", hue: "#59636d", toej: "#2b2f36" },
   },
 
