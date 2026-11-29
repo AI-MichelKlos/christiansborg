@@ -4945,7 +4945,7 @@ function musicNote(midi,when,duration,volume,type='sine') {
 function updateMusic() {
   if(!actx)return;
   syncSoundMix();
-  if(!soundOn||!musicOn||!started||paused||document.hidden||actx.state!=='running') {musicNext=0;return;}
+  if(KAL||!soundOn||!musicOn||!started||paused||document.hidden||actx.state!=='running') {musicNext=0;return;}
   if(actx.currentTime<musicNext)return;
   const when=actx.currentTime+.025,i=musicBeat%MUSIC_MELODY.length;
   musicNote(MUSIC_MELODY[i],when,2.8,.075);
@@ -4954,7 +4954,9 @@ function updateMusic() {
 }
 HOOKS.frame.push(updateMusic);
 document.addEventListener('visibilitychange',()=>{syncSoundMix();musicNext=0;});
-function tone(f0, f1, start, dur, vol = 0.16, type = 'sine') {
+// Christmas soundscape: reserve sound for meaningful player feedback; leave music on its own bus.
+function tone(f0, f1, start, dur, vol = 0.16, type = 'sine', feedback = false) {
+  if (KAL && !feedback) return;
   const a = audio(); if (!a || !soundOn) return; const t = a.currentTime + start;
   const o = a.createOscillator(), g = a.createGain(); o.type = type;
   o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
@@ -4963,7 +4965,8 @@ function tone(f0, f1, start, dur, vol = 0.16, type = 'sine') {
   o.onended=()=>{o.disconnect();g.disconnect();};
 }
 let susBuf = null;
-function sus(dur, vol = 0.02, frek = 2000, q = 1, frek1 = frek, start = 0) {   // a short burst of filtered noise: skates on ice, a sizzling pan
+function sus(dur, vol = 0.02, frek = 2000, q = 1, frek1 = frek, start = 0) {
+  if(KAL)return;   // a short burst of filtered noise: skates on ice, a sizzling pan
   const a = audio(); if (!a || !soundOn) return; const t = a.currentTime + start;
   if (!susBuf) { susBuf = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = susBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = susBuf; src.loop = true;
@@ -4972,7 +4975,7 @@ function sus(dur, vol = 0.02, frek = 2000, q = 1, frek1 = frek, start = 0) {   /
   src.connect(f); f.connect(g); g.connect(soundBus); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
   src.onended = () => { src.disconnect(); f.disconnect(); g.disconnect(); };
 }
-function sparkleSound() { [1320, 1760, 2093].forEach((f, i) => tone(f, f * 1.01, 0.08 + i * 0.07, 0.3, 0.045)); }
+function sparkleSound() { if(KAL){tone(880,880,0,.24,.018,'sine',true);return;} [1320, 1760, 2093].forEach((f, i) => tone(f, f * 1.01, 0.08 + i * 0.07, 0.3, 0.045)); }
 function hop() { tone(300, 520, 0, 0.12, 0.05, 'triangle'); }
 function footstep() {   // a soft step outside, a clear tap on the marble and parquet indoors
   if (!soundOn) return;
@@ -4983,12 +4986,13 @@ function footstep() {   // a soft step outside, a clear tap on the marble and pa
     else {tone(950,620,0,.035,.012,'triangle');tone(150,95,.012,.075,.01);}
   } else tone(110,65,0,.07,.018,'triangle');
 }
-function chime(notes, vol = 0.05) { notes.forEach((f, i) => tone(f, f * 1.002, i * 0.11, 0.5, vol)); }   // a new clue or thing
+function chime(notes, vol = 0.05) { if(KAL){if(notes.length)tone(notes[0],notes[0]*1.002,0,.24,Math.min(.018,vol*.35),'sine',true);return;} notes.forEach((f, i) => tone(f, f * 1.002, i * 0.11, 0.5, vol)); }   // a new clue or thing
 function klokke(n) {   // Holmens Kirke strikes the hour: a bell with its overtones, n times
   for (let i = 0; i < n; i++) for (const [k, v] of [[0.5, 0.02], [1, 0.045], [1.19, 0.018], [1.5, 0.014], [2, 0.02]]) tone(294 * k, 294 * k * 0.998, i * 1.6, 2.8, v);
 }
 let regn = null;
-function regnLyd(styrke) {   // the last drops of the night's rain: soft noise that fades away during the first quarter of an hour
+function regnLyd(styrke) {
+  if(KAL)return;   // the last drops of the night's rain: soft noise that fades away during the first quarter of an hour
   const a = actx; if (!a) return;
   if (!regn && styrke > 0.01 && soundOn) {
     const buf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = buf.getChannelData(0);
