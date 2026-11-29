@@ -4919,6 +4919,25 @@ function syncSoundMix() {
   const master=audible?1:0,music=audible&&musicOn&&started&&!paused?musicVolume:0;
   if(master!==lastSoundMix){soundBus.gain.setTargetAtTime(master,actx.currentTime,.025);lastSoundMix=master;}
   if(music!==lastMusicMix){musicBus.gain.setTargetAtTime(music,actx.currentTime,.4);lastMusicMix=music;}
+  if(KAL)syncChristmasMusic();
+}
+let christmasMusic=null, christmasMusicPending=false, christmasMusicBlocked=false;
+function syncChristmasMusic() {
+  if(!KAL||!actx)return;
+  if(!soundOn||!musicOn||!started||paused||document.hidden){christmasMusic?.pause();return;}
+  if(!christmasMusic){
+    christmasMusic=new Audio('./julemusik.mp3');
+    christmasMusic.loop=true;
+    actx.createMediaElementSource(christmasMusic).connect(musicBus);
+  }
+  if(!christmasMusic.paused||christmasMusicPending||christmasMusicBlocked)return;
+  christmasMusicPending=true;
+  christmasMusic.play().catch(()=>{christmasMusicBlocked=true;}).finally(()=>{christmasMusicPending=false;});
+}
+if(KAL){
+  const retryChristmasMusic=()=>{if(!christmasMusicBlocked)return;christmasMusicBlocked=false;syncSoundMix();};
+  document.addEventListener('pointerdown',retryChristmasMusic);
+  document.addEventListener('keydown',retryChristmasMusic);
 }
 function audio() {
   if(!actx)try {
@@ -5168,6 +5187,7 @@ goBtn.addEventListener('click', () => {
   const first = !started, nyt = first && GAADE.begynd();   // Nyt spil or Fortsæt
   intro.hidden = true; hud.hidden = !!(first && KAL); paused = false;   // in the calendar the camera glides in over the city first, with no text on top
   if (!started) { started = true; startBlend = 0; shadowExtent(60); for (const h of HOOKS.start) h(); }
+  syncSoundMix();
   canvas.focus();
   if (first && KAL) { const landet = () => { if (startBlend < 1) { setTimeout(landet, 80); return; } hud.hidden = false; GAADE.efterStart(nyt); }; landet(); }   // the texts come when the camera has landed
   else if (first) GAADE.efterStart(nyt);
