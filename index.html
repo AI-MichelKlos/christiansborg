@@ -5984,10 +5984,10 @@ HOOKS.frame.push((dt, t) => {
 });
 
 // ======================================================================== UP IN THE TOWER
-// Visitors go in through Kongeporten under the tower and take the lift up to Udsigten, 44 m up (ft.dk; entrance:
-// european-traveler.com). In the game: "Kør op i tårnet" at Kongeporten, a short lift ride where the metres count up,
-// and then she looks out from the gallery. She turns with the arrows (or by dragging), looks up and down, and the big
-// places have their names over them. Space (the Hop button) is a pair of binoculars. "Kør ned igen" takes her down.
+// Visitors go in through Kongeporten under the tower and take the lift up to Udsigten, 44 m up.
+// The lift counts the metres on the way up or down.
+// On the gallery, the player turns with the arrows or by dragging, and looks up and down.
+// The floor selector returns the player to the restaurant or elevator hall.
 const TOWER = (() => {
   const C = [25.5, -14.1], RY = 0.6, H = 7.4, FLOOR = 44, EYE = 1.85, GATE = [47, -28];   // EYE: the camera is a little over her head, so the railing stays low
   const ux = [Math.cos(RY), -Math.sin(RY)], uz = [Math.sin(RY), Math.cos(RY)];
@@ -6013,10 +6013,6 @@ const TOWER = (() => {
   const panelTex=ctex(512,256,(c,W,H)=>{c.fillStyle='#c9c5ad';c.fillRect(0,0,W,H);c.fillStyle='#333e37';c.font='30px Georgia';c.textAlign='center';c.fillText('CHRISTIANSBORG',W/2,55);c.font='24px Georgia';c.fillText('Udsigten · 44 meter',W/2,100);c.strokeStyle='#596357';c.lineWidth=2;c.beginPath();c.moveTo(40,200);for(let i=0;i<12;i++){c.lineTo(40+i*38,200-(i%3)*26);c.lineTo(58+i*38,200-(i%3)*26-15);}c.stroke();},{wrap:false});
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(.95,.48),new THREE.MeshBasicMaterial({map:panelTex}));panel.position.set(2.6,1.04,1.1);panel.rotation.set(-.55,Math.PI,0);rail.add(panel);
   bakeGroup(rail); rail.traverse(o => { o.castShadow = false; });
-  // the names over the places
-  const SIGHTS = [['Børsen', 253, 65, 58], ['Holmens Kirke', 215, -45, 47], ['Slotskirken', -30, -105, 26], ['Thorvaldsens Museum', -100, -72, 21],
-    ['Den Sorte Diamant', 200, 262, 30], ['Tøjhusmuseet', 18.5, 204.5, 25], ['Ridebanen', -140, 85, 12], ['Højbro Plads', -6, -222, 6],
-    ['Marmorbroen', -206, 140, 8], ['Reformministeriet', 120, -110, 24], ['Bibliotekshaven', 85, 160, 10]];   // name, x, z, top of the place
 
   // Distant landmarks for the observation deck only. Approximate geographic coordinates,
   // projected into the existing metre-based OSM world (east = x, south = z).
@@ -6029,7 +6025,7 @@ const TOWER = (() => {
     const c=(rt,rb,h,x,y,z,m,n=24)=>mesh(new THREE.CylinderGeometry(rt,rb,h,n),m,x,y+h/2,z,{parent:g,cast:false});
     const dome=(r,y,m)=>mesh(new THREE.SphereGeometry(r,24,12,0,Math.PI*2,0,Math.PI/2),m,0,y,0,{parent:g,cast:false});
     const roof=(w,d,y)=>{if(KAL)b(w,.45,d,0,y,0,citySnow);};
-    build(b,c,dome,roof,g); SIGHTS.push([name,x,z,height]);
+    build(b,c,dome,roof,g);
   }
   landmark('Marmorkirken',55.6850,12.5891,46,(b,c,d,roof)=>{
     b(42,13,39,0,0,0,cityStone);c(16,18,14,0,13,0,cityStone);d(16,27,cityCopper);c(2,3,5,0,42,0,cityStone);
@@ -6063,20 +6059,6 @@ const TOWER = (() => {
     b(10,4,10,0,35,0,cityDark);c(0,7,5,0,39,0,cityDark,4);
   });
   bakeGroup(towerSkyline);
-  function sightTex(text) {   // a name card as wide as its text
-    const cv = document.createElement('canvas'), g = cv.getContext('2d'), font = '800 72px Grandstander, "Trebuchet MS", sans-serif';
-    g.font = font; const tw = Math.ceil(g.measureText(text).width); cv.width = tw + 96; cv.height = 150;
-    g.font = font; g.fillStyle = '#2a2238'; roundRect(g, 10, 18, cv.width - 14, 124, 44); g.fill();
-    g.fillStyle = '#fffaf0'; roundRect(g, 4, 8, cv.width - 14, 124, 44); g.fill(); g.lineWidth = 7; g.strokeStyle = '#2a2238'; g.stroke();
-    g.fillStyle = '#2a2238'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, (cv.width - 10) / 2, 72);
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return { t, k: cv.width / cv.height };
-  }
-  const labels = SIGHTS.map(([n, x, z, y]) => {
-    const d = Math.hypot(x - C[0], z - C[1]), h = Math.max(4, d * 0.05), { t, k } = sightTex(n);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false }));
-    sp.renderOrder = 11; sp.scale.set(h * k, h, 1); sp.position.set(x, y + h * 0.75, z); sp.visible = false; dyn.add(sp);
-    return sp;
-  });
   // the lift: a light card over everything while the metres count up or down
   const lift = document.createElement('div'); lift.id = 'lift';
   lift.innerHTML = '<div class="sticker"><b id="liftTxt"></b><span class="num" id="liftNum">0 meter</span></div>';
@@ -6093,11 +6075,11 @@ const TOWER = (() => {
   function enter() {
     document.body.classList.add('inTowerView');T.on = true; T.zoom = 0; P.vel.set(0, 0, 0);
     P.face = Math.atan2(OUT[0], OUT[1]); cam.yaw = P.face + Math.PI; cam.pitch = 0.35;   // first she looks out over Slotspladsen
-    rail.visible = true; towerSkyline.visible = true; camera.far = 5500; camera.updateProjectionMatrix(); for (const l of labels) l.visible = true;
+    rail.visible = true; towerSkyline.visible = true; camera.far = 5500; camera.updateProjectionMatrix();
     scene.fog.near = 380; scene.fog.far = 5200; $('jump').style.display = 'none';   // no binoculars up here
   }
   function leave() {
-    document.body.classList.remove('inTowerView');T.on = false; T.zoom = 0; rail.visible = false; towerSkyline.visible = false; camera.far = 900; camera.updateProjectionMatrix(); for (const l of labels) l.visible = false;
+    document.body.classList.remove('inTowerView');T.on = false; T.zoom = 0; rail.visible = false; towerSkyline.visible = false; camera.far = 900; camera.updateProjectionMatrix();
     scene.fog.near = fog0[0]; scene.fog.far = fog0[1]; $('jump').style.display = ''; onResize();
     const [x, z] = T.door; P.pos.set(x, groundAt(x, z, 2), z); P.face = Math.atan2(OUT[0], OUT[1]); P.vel.set(0, 0, 0); P.onGround = true;
     cam.yaw = P.face + Math.PI; cam.pitch = 0.3; camInit = false;
@@ -6151,7 +6133,7 @@ const TOWER = (() => {
     camera.position.set(gx + dx * cz, cy, gz + dz * cz);
     const cl = Math.cos(look); camera.lookAt(camera.position.x + dx * cl, cy - Math.sin(look), camera.position.z + dz * cl);
     rail.position.set(gx, FLOOR, gz); rail.rotation.y = f;
-    kid.root.visible = false; kid.root.position.set(gx + dx * 11, FLOOR + 0.6, gz + dz * 11);   // stars and labels show up out in front of her
+    kid.root.visible = false; kid.root.position.set(gx + dx * 11, FLOOR + 0.6, gz + dz * 11);
     const base = window.innerWidth / window.innerHeight < 0.8 ? 70 : 55, want = T.zoom ? base * 0.36 : base;
     if (Math.abs(camera.fov - want) > 0.05) { camera.fov += (want - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
   });
