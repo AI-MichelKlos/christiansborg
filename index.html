@@ -5993,6 +5993,52 @@ const TOWER = (() => {
   const SIGHTS = [['Børsen', 253, 65, 58], ['Holmens Kirke', 215, -45, 47], ['Slotskirken', -30, -105, 26], ['Thorvaldsens Museum', -100, -72, 21],
     ['Den Sorte Diamant', 200, 262, 30], ['Tøjhusmuseet', 18.5, 204.5, 25], ['Ridebanen', -140, 85, 12], ['Højbro Plads', -6, -222, 6],
     ['Marmorbroen', -206, 140, 8], ['Reformministeriet', 120, -110, 24], ['Bibliotekshaven', 85, 160, 10]];   // name, x, z, top of the place
+
+  // Distant landmarks for the observation deck only. Approximate geographic coordinates,
+  // projected into the existing metre-based OSM world (east = x, south = z).
+  const towerSkyline = new THREE.Group(); towerSkyline.visible = false; dyn.add(towerSkyline);
+  const cityStone=tm('#d9c6a9'), cityBrick=tm('#a65e4c'), cityCopper=tm('#568778'), cityDark=tm('#48484b'), cityGold=tm('#c6a253'), citySnow=tm('#e7e8e4');
+  const geoCity=(lat,lon)=>[(lon-12.5800)*62600,(55.6761-lat)*111195];
+  function landmark(name,lat,lon,height,build){
+    const [x,z]=geoCity(lat,lon), g=new THREE.Group(); g.position.set(x,0,z); towerSkyline.add(g);
+    const b=(w,h,d,x,y,z,m)=>box(w,h,d,m,x,y,z,{parent:g,cast:false});
+    const c=(rt,rb,h,x,y,z,m,n=24)=>mesh(new THREE.CylinderGeometry(rt,rb,h,n),m,x,y+h/2,z,{parent:g,cast:false});
+    const dome=(r,y,m)=>mesh(new THREE.SphereGeometry(r,24,12,0,Math.PI*2,0,Math.PI/2),m,0,y,0,{parent:g,cast:false});
+    const roof=(w,d,y)=>{if(KAL)b(w,.45,d,0,y,0,citySnow);};
+    build(b,c,dome,roof,g); SIGHTS.push([name,x,z,height]);
+  }
+  landmark('Marmorkirken',55.6850,12.5891,46,(b,c,d,roof)=>{
+    b(42,13,39,0,0,0,cityStone);c(16,18,14,0,13,0,cityStone);d(16,27,cityCopper);c(2,3,5,0,42,0,cityStone);
+    for(let i=0;i<12;i++){const a=i*Math.PI/6;c(.65,.8,11,17*Math.cos(a),13,17*Math.sin(a),cityStone,8);}
+  });
+  landmark('Rundetårn',55.6814,12.5757,36,(b,c,d,roof)=>{
+    c(7.5,8,33,0,0,0,cityBrick);c(8,8,2,0,33,0,cityStone);c(7.4,7.4,1,0,35,0,cityDark);
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;for(let y=7;y<31;y+=8)b(1.3,3,1.3,7.5*Math.cos(a),y,7.5*Math.sin(a),cityDark);}
+  });
+  landmark('Vor Frue Kirke',55.6797,12.5728,60,(b,c,d,roof)=>{
+    b(30,18,68,0,0,22,cityStone);roof(30,68,18);b(15,48,15,0,0,-13,cityStone);b(17,2,17,0,48,-13,cityStone);c(0,9,10,0,50,-13,cityCopper,4);
+  });
+  landmark('Nikolaj Kunsthal',55.6792,12.5819,90,(b,c,d,roof)=>{
+    b(24,18,40,0,0,10,cityBrick);roof(24,40,18);b(11,38,11,0,0,-10,cityBrick);c(5,6,9,0,38,-10,cityCopper,4);c(2,5,18,0,47,-10,cityCopper,8);c(0,2,25,0,65,-10,cityCopper,8);
+  });
+  landmark('Rådhustårnet',55.6756,12.5700,105,(b,c,d,roof)=>{
+    b(65,24,50,0,0,0,cityBrick);roof(65,50,24);b(13,69,13,20,0,-12,cityBrick);b(16,3,16,20,69,-12,cityStone);c(4,8,12,20,72,-12,cityCopper,4);c(0,4,21,20,84,-12,cityCopper,8);
+    for(const z of [-18.6,-5.4])b(5,5,.3,20,61,z,cityStone);
+  });
+  landmark('Vor Frelsers Kirke',55.6729,12.5940,90,(b,c,d,roof,g)=>{
+    b(28,20,42,0,0,12,cityBrick);roof(28,42,20);b(12,40,12,0,0,-10,cityBrick);c(4,6,9,0,40,-10,cityDark,8);c(.7,4,35,0,49,-10,cityDark);
+    const pts=[];for(let i=0;i<=150;i++){const t=i/150,a=t*Math.PI*10,rad=4-3.1*t;pts.push(new THREE.Vector3(Math.cos(a)*rad,49+35*t,-10+Math.sin(a)*rad));}
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),150,.35,6,false),cityGold,0,0,0,{parent:g,cast:false});c(0,.7,6,0,84,-10,cityGold);
+  });
+  landmark('Tivoli',55.6736,12.5688,45,(b,c,d,roof)=>{
+    b(36,8,28,0,0,0,cityBrick);roof(36,28,8);c(.8,2,42,0,0,0,cityDark);c(3,3,2,0,40,0,cityGold);
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;c(.2,.2,6,12*Math.cos(a),0,12*Math.sin(a),cityGold,6);}
+  });
+  landmark('Zootårnet',55.6722,12.5224,43,(b,c,d,roof,g)=>{
+    for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;const beam=b(1,38,1,4*Math.cos(a),0,4*Math.sin(a),cityDark);beam.rotation.z=.06*Math.cos(a);}
+    b(10,4,10,0,35,0,cityDark);c(0,7,5,0,39,0,cityDark,4);
+  });
+  bakeGroup(towerSkyline);
   function sightTex(text) {   // a name card as wide as its text
     const cv = document.createElement('canvas'), g = cv.getContext('2d'), font = '800 72px Grandstander, "Trebuchet MS", sans-serif';
     g.font = font; const tw = Math.ceil(g.measureText(text).width); cv.width = tw + 96; cv.height = 150;
@@ -6023,11 +6069,11 @@ const TOWER = (() => {
   function enter() {
     document.body.classList.add('inTowerView');T.on = true; T.zoom = 0; P.vel.set(0, 0, 0);
     P.face = Math.atan2(OUT[0], OUT[1]); cam.yaw = P.face + Math.PI; cam.pitch = 0.35;   // first she looks out over Slotspladsen
-    rail.visible = true; for (const l of labels) l.visible = true;
-    scene.fog.near = 380; scene.fog.far = 900; $('jump').style.display = 'none';   // no binoculars up here
+    rail.visible = true; towerSkyline.visible = true; camera.far = 5500; camera.updateProjectionMatrix(); for (const l of labels) l.visible = true;
+    scene.fog.near = 380; scene.fog.far = 5200; $('jump').style.display = 'none';   // no binoculars up here
   }
   function leave() {
-    document.body.classList.remove('inTowerView');T.on = false; T.zoom = 0; rail.visible = false; for (const l of labels) l.visible = false;
+    document.body.classList.remove('inTowerView');T.on = false; T.zoom = 0; rail.visible = false; towerSkyline.visible = false; camera.far = 900; camera.updateProjectionMatrix(); for (const l of labels) l.visible = false;
     scene.fog.near = fog0[0]; scene.fog.far = fog0[1]; $('jump').style.display = ''; onResize();
     const [x, z] = T.door; P.pos.set(x, groundAt(x, z, 2), z); P.face = Math.atan2(OUT[0], OUT[1]); P.vel.set(0, 0, 0); P.onGround = true;
     cam.yaw = P.face + Math.PI; cam.pitch = 0.3; camInit = false;
