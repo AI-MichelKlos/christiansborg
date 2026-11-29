@@ -6058,7 +6058,44 @@ const TOWER = (() => {
     for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;const beam=b(1,38,1,4*Math.cos(a),0,4*Math.sin(a),cityDark);beam.rotation.z=.06*Math.cos(a);}
     b(10,4,10,0,35,0,cityDark);c(0,7,5,0,39,0,cityDark,4);
   });
+  // Distant roofs fill the gaps between landmarks, visible only from the gallery.
+  // Keep the surveyed buildings, the harbour and the landmark silhouettes clear.
+  {
+    const cityRand = mulberry32(202612);
+    const walls = ['#c8ad94','#b98d74','#d5bea3','#aa7c69','#c2b29b'].map(c => tm(c));
+    const roofs = ['#80594e','#755f55','#596168','#9a7058'].map(c => tm(c));
+    const roofProfile = new THREE.Shape();
+    roofProfile.moveTo(-.5, 0); roofProfile.lineTo(0, .5); roofProfile.lineTo(.5, 0); roofProfile.closePath();
+    const roofGeo = new THREE.ExtrudeGeometry(roofProfile, { depth: 1, bevelEnabled: false });
+    roofGeo.translate(0, 0, -.5);
+    const landmarks = towerSkyline.children.map(g => [g.position.x, g.position.z]);
+    const districts = [
+      [-500,-650,11,9,.12], [-1000,80,9,13,-.14], [650,-780,10,10,-.09],
+      [930,350,10,13,.18], [-620,700,8,8,.06]
+    ];
+    for (const [cx,cz,nx,nz,angle] of districts) {
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+        if (cityRand() < .08) continue; // open squares and wider streets
+        const u = (i-(nx-1)/2)*67 + (Math.floor(i/4)-1)*11 + (cityRand()-.5)*8 + (j%2)*4;
+        const v = (j-(nz-1)/2)*67 + (Math.floor(j/4)-1)*10 + (cityRand()-.5)*8;
+        const x = cx + u*ca + v*sa, z = cz - u*sa + v*ca;
+        if (x > -385 && x < 425 && z > -345 && z < 430) continue; // detailed OSM area
+        if (x > 350 && x < 640 && z > -500 && z < 1200) continue; // harbour
+        if (landmarks.some(([lx,lz]) => Math.hypot(x-lx,z-lz) < 95)) continue;
+        const w = 43 + cityRand()*18, d = 41 + cityRand()*18, h = 11 + cityRand()*12;
+        const wall = walls[Math.floor(cityRand()*walls.length)], roof = roofs[Math.floor(cityRand()*roofs.length)];
+        box(w,h,d,wall,x,0,z,{parent:towerSkyline,ry:angle,cast:false});
+        if (cityRand() < .14) box(w+1,.5,d+1,roof,x,h,z,{parent:towerSkyline,ry:angle,cast:false});
+        else {
+          const gable = mesh(roofGeo,roof,x,h,z,{parent:towerSkyline,ry:angle,cast:false});
+          gable.scale.set(w+1,7+cityRand()*5,d+1);
+        }
+      }
+    }
+  }
   bakeGroup(towerSkyline);
+  towerSkyline.traverse(o => { if (o.isMesh) o.castShadow = false; });
   // the lift: a light card over everything while the metres count up or down
   const lift = document.createElement('div'); lift.id = 'lift';
   lift.innerHTML = '<div class="sticker"><b id="liftTxt"></b><span class="num" id="liftNum">0 meter</span></div>';
