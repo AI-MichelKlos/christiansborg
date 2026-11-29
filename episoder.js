@@ -815,7 +815,7 @@ export function episoder(H) {
   // En nisse i en rød kajak padler frem og tilbage ad kanalen fra Ved Stranden, under Højbro og videre langs Slotsholmen.
   // Han padler med en lang dobbeltpagaj, kajakken vugger, vandet sprøjter ved hvert tag og et kølvand af skum følger efter.
   // På fordækket ligger en lille krans, og bag ham en gave og en lygte. Når Ida er tæt på, holder han en pause og vinker.
-  if (H.KANAL) {
+  if (H.KANAL) for (let ki = 0; ki < 10; ki++) {   // ten kayaks, each a little different, spread out along the canal
     const HV = '#f4f1ea', WL = H.WL, g = new THREE.Group(); gruppe.add(g);
     const kurve = new THREE.CatmullRomCurve3(H.KANAL.slice(5, 12).map(([x, z]) => new THREE.Vector3(x, 0, z))), L = kurve.getLength();
     // kajakken: et smalt skrog med spidse ender, rødt dæk, sort cockpitkant og hvide dækliner
@@ -865,20 +865,29 @@ export function episoder(H) {
     const sG = new THREE.BufferGeometry(); sG.setAttribute('position', new THREE.BufferAttribute(sp, 3));
     const skum = new THREE.Points(sG, new THREE.PointsMaterial({ color: '#ffffff', size: 0.22, map: TX.glow, transparent: true, opacity: 0.85, depthWrite: false })); skum.frustumCulled = false; gruppe.add(skum);
     let ni = 0; const skumUd = (x, y, z, vx, vy, vz, liv) => { sp.set([x, y, z], ni * 3); sv.set([vx, vy, vz], ni * 3); sl[ni] = liv; ni = (ni + 1) % NS; };
-    let hilst = false, s = 40, ret = 1, vend = 0, faseP = 0, vinkT = 9, varNaer = false, sidsteDyp = 0, kurs = 0;
-    const e = { navn: 'kajak', x: 0, z: 0, g, t: 0, kurve, L, sæt: v => { s = v; }, afst: p => { const q = kurve.getPointAt(s / L, v3); return Math.hypot(p.x - q.x, p.z - q.z); }, upd: null };   // he only paddles on while Ida is within sight
+    const spd = 1.2 + (ki * 7 % 10) * 0.07, sideB = 3.2 + (ki % 3) * 1.5, afstB = 22 + ki * 13;
+    let hilst = false, s = 8 + (L - 16) * ki / 10, ret = ki % 2 ? 1 : -1, vend = 0, faseP = 0, vinkT = 9, varNaer = false, sidsteDyp = 0, kurs = 0;
+    // As soon as Ida comes near Højbro he is put on the canal a few strokes from the bridge, so he paddles in under it in front of her
+    const BRO = [-12.3, -166.7]; let sBro = 0, bm = 1e9, kom = false;
+    for (let i = 0; i <= 200; i++) { const q = kurve.getPointAt(i / 200); const d_ = Math.hypot(q.x - BRO[0], q.z - BRO[1]); if (d_ < bm) { bm = d_; sBro = i / 200 * L; } }
+    const nærBro = p => Math.hypot(p.x - BRO[0], p.z - BRO[1]);
+    const e = { navn: 'kajak', x: 0, z: 0, g, t: 0, kurve, L, sæt: v => { s = v; }, afst: p => {
+      const dB = nærBro(p);
+      if (dB < 65) { if (!kom) { kom = true; const q = kurve.getPointAt(s / L); if (Math.hypot(q.x - BRO[0], q.z - BRO[1]) > 40) { vend = 0; if (sBro - afstB >= 8) { s = sBro - afstB; ret = 1; } else { s = Math.min(L - 8, sBro + afstB); ret = -1; } } } }
+      else if (dB > 120) kom = false;
+      const q = kurve.getPointAt(s / L, v3); return Math.hypot(p.x - q.x, p.z - q.z); }, upd: null };   // he only paddles on while Ida is within sight
     e.upd = (t, dt, pos) => {
       // frem og tilbage ad kanalen; for enden vender han langsomt rundt
       if (vend > 0) { vend -= dt; if (vend <= 0) ret = -ret; }
-      else { s += ret * 1.5 * dt; if (s > L - 8 || s < 8) { s = Math.max(8, Math.min(L - 8, s)); vend = 3.5; } }
+      else { s += ret * spd * dt; if (s > L - 8 || s < 8) { s = Math.max(8, Math.min(L - 8, s)); vend = 3.5; } }
       const u = s / L, p = kurve.getPointAt(u), tg = kurve.getTangentAt(u), sideX = -tg.z, sideZ = tg.x;
-      const side = 4.2 * ret * (vend > 0 ? 1 - 2 * sm(1 - vend / 3.5) : 1);   // keeps to the right of the big boats' line; crosses over while he turns
+      const side = sideB * ret * (vend > 0 ? 1 - 2 * sm(1 - vend / 3.5) : 1);   // keeps to the right of the big boats' line; crosses over while he turns
       g.position.set(p.x + sideX * side, WL, p.z + sideZ * side);
       const maal = Math.atan2(tg.x * ret, tg.z * ret) + (vend > 0 ? (1 - vend / 3.5) * Math.PI : 0);
       kurs += Math.atan2(Math.sin(maal - kurs), Math.cos(maal - kurs)) * Math.min(1, dt * 2); kajak.rotation.y = kurs;
       // Ida close by: he stops paddling and waves for a few seconds, once per pass
       const dI = Math.hypot(pos.x - g.position.x, pos.z - g.position.z), naer = dI < 12;
-      if (naer && !varNaer) { vinkT = 0; if (!hilst) { hilst = true; H.toast?.('Nissen i kajakken: Glædelig jul fra kanalen!'); } } varNaer = naer; vinkT += dt;
+      if (naer && !varNaer) { vinkT = 0; if (!hilst) { hilst = true; if (!gruppe.userData.kajakHilst) { gruppe.userData.kajakHilst = true; H.toast?.('Nissen i kajakken: Glædelig jul fra kanalen!'); } } } varNaer = naer; vinkT += dt;
       const vinker = vinkT < 3;
       faseP += dt * (vinker || vend > 0 ? 1.2 : 4.0);
       const roll = vinker ? 0.05 : Math.sin(faseP) * 0.55, yaw = vinker ? 0 : Math.cos(faseP) * 0.3;

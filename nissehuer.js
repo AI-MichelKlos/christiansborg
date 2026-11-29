@@ -59,12 +59,11 @@ export const KALENDER = {
     {
       id: "hoejbro", navn: "Huen på Højbro", sted: "Højbro",
       hvor: "Ude på Højbro, på gelænderet midt på broen.",
-      ude: { x: -12.3, z: -166.7, y: 1.15, stor: 1.3 },   // på gelænderet midt på broen (y over broens dæk); nissen i kajakken padler forbi nedenunder
+      ude: { x: -12.3, z: -166.7, y: 1.15, stor: 1.3 },   // på gelænderet midt på broen (y over broens dæk)
       farve: "#c8262d", kant: "#f4f1ea",
       nisse: "pind", vaert: { x: -10.2, z: -169.4, face: 250 },
       historie: [
         ["Hr. Kirk", "Vidste du, at den tyske sociolog Niklas Luhmann kaldte julen en gensidig beskatning til fordel for handlen? En skat, som selv Folketinget ikke har behøvet at vedtage!"],
-        ["Hr. Kirk", "Kig ned i kanalen. Dernede padler min nabo i kajak hver dag i december. Han kalder det motion. Jeg har noteret det som en ikke-budgetteret aktivitet."],
       ],
     },
     {
