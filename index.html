@@ -5351,7 +5351,7 @@ HOOKS.frame.push(dt => {
 // A feature calls offerAction({ id, label, run, prio }) every frame while the player can do something there.
 // The best offer is shown as a big button ("E  Gå ind"); E or a click runs it.
 const ACT = { offers: [], cur: null };
-function offerAction(o) { if (KAL && /^(fund-|tal-|laas-|sejl)/.test(o.id)) return; ACT.offers.push(o); }   // a calendar edition has none of the mystery's people, things and locks
+function offerAction(o) { if (KAL && /^(fund-|tal-|laas-)/.test(o.id)) return; ACT.offers.push(o); }   // a calendar edition has none of the mystery's people, things and locks; the boat can be sailed in every edition
 function runAction() { if (!started || paused || !ACT.cur) return; const c = ACT.cur; c.run(); ACT.shownId = null; }
 function updActions() {
   let best = null; for (const o of ACT.offers) if (!best || (o.prio || 0) > (best.prio || 0)) best = o;
@@ -5847,7 +5847,7 @@ const MYBOAT = { x: -37.5, z: -170.6, h: -1.27, v: 0, on: false, duck: 0, putT: 
   // white foam behind the boat when it sails
   MYBOAT.foam = Array.from({ length: 14 }, () => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.25, 12), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; dyn.add(m); return { m, t: 9 }; });
 }
-POIS.push({ n: 'Den lille båd', t: 'En lille rød båd ved kajen. Den er låst med en kæde og en hængelås.', x: MYBOAT.x, z: MYBOAT.z, r: 9 });
+POIS.push({ n: 'Den lille båd', t: KAL ? 'En lille rød båd ved kajen. Gå helt hen til den for at sejle en tur.' : 'En lille rød båd ved kajen. Den er låst med en kæde og en hængelås.', x: MYBOAT.x, z: MYBOAT.z, r: 9 });
 const BOAT_POI = POIS[POIS.length - 1];
 function lowAt(x, z) {   // under the low ends of an arched bridge
   for (const F of ARCHES) { const dx = x - F.cx, dz = z - F.cz, s = dx * F.ux + dz * F.uz; if (Math.abs(s) >= F.L / 2) continue; if (Math.abs(dx * F.vx + dz * F.vz) < F.W / 2 + 0.4 && archSoffit(F, s) < WL + 2.0) return true; }
@@ -6196,6 +6196,29 @@ const PRESS=(()=>{
   for(const a of [-4,2.5,5]){const pts=[new THREE.Vector3(a,.035,.8),new THREE.Vector3(a,.035,3),new THREE.Vector3(a+1,.035,4.8)];r.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:'#353c36'})));}
   for(const a of [-9,9]){rod([a,0,-4.5],[a,1.6,-4.5],.045,steel);label('PRESSE',1.6,.45,a,1.65,-4.5,Math.PI);const p=at(a,-4.5);colCirc(p[0],p[1],.2,1.9);}
   bakeGroup(r);
+  // An interview in front of the lights: a woman speaks into a microphone on a stand, and a camerawoman films her with a
+  // camera on her shoulder. The figures face +z, so the speaker turns toward the cameras and the camerawoman toward the palace.
+  const iv=new THREE.Group();iv.position.set(x,0,z);iv.rotation.y=ry;dyn.add(iv);
+  const taler=menneske({kvinde:true,long:true,coat:'#7b2f3b',trousers:'#2b2d36',hair:'#3b2a22',hairStyle:'lang',skin:'#efc4a2',toerklaede:'#e3d2b0',
+    foer:({arms,elbows})=>{arms[0].rotation.x=-.45;elbows[0].rotation.x=-1.05;arms[0].rotation.z=-.2;}});
+  taler.root.position.set(.5,0,-4.4);iv.add(taler.root);
+  rod([.5,0,-3.85],[.5,1.38,-3.85],.018,black,iv);mesh(new THREE.SphereGeometry(.055,10,8),black,.5,1.42,-3.85,{parent:iv,cast:false});   // the microphone on its stand
+  b(.5,.04,.5,black,.5,0,-3.85,iv);
+  const fotograf=menneske({kvinde:true,coat:'#2f3d48',trousers:'#23272c',hair:'#d9b77a',hairStyle:'hestehale',skin:'#f2cfb2',
+    foer:({arms,elbows})=>{arms[0].rotation.x=-1.25;arms[0].rotation.z=-.35;elbows[0].rotation.x=-1.45;arms[1].rotation.x=-1.05;arms[1].rotation.z=.25;elbows[1].rotation.x=-.9;},
+    extra:(g,head,part,m)=>{   // the camera on her right shoulder, the lens pointing forward
+      part(kasse(.15,.21,.46),m('#1e2226'),g,-.17,1.66,.12);part(cyl(.07,.08,.24,14),m('#2b3036'),g,-.17,1.67,.46).rotation.x=Math.PI/2;
+      part(cyl(.08,.08,.02,14),m('#7f9ab0'),g,-.17,1.67,.585,0).rotation.x=Math.PI/2;part(kasse(.05,.08,.24),m('#1e2226'),g,-.17,1.8,.1);
+      part(kasse(.1,.06,.04),m('#fff2c8'),g,-.17,1.84,.24,0);part(kasse(.11,.08,.05),m('#3a4148'),g,-.05,1.69,-.13);
+    }});
+  fotograf.root.position.set(.5,0,-2.15);fotograf.root.rotation.y=Math.PI;iv.add(fotograf.root);
+  const rec=mesh(new THREE.SphereGeometry(.018,6,4),new THREE.MeshBasicMaterial({color:'#ff3b30'}),-.17,1.79,.33,{parent:fotograf.g,cast:false});
+  for(const [px,pz,rad] of [[.5,-4.4,.35],[.5,-3.85,.25],[.5,-2.15,.4]]){const q=at(px,pz);colCirc(q[0],q[1],rad,1.9);}
+  HOOKS.frame.push((dt,t)=>{   // she talks with her right hand; the camerawoman sways a little; the red light blinks
+    if(Math.hypot(P.pos.x-x,P.pos.z-z)>70)return;
+    taler.arms[0].rotation.x=-.45+Math.sin(t*1.7)*.12+Math.sin(t*3.1)*.05;taler.head.rotation.y=Math.sin(t*.6)*.08;taler.head.rotation.x=Math.sin(t*2.3)*.03;
+    fotograf.g.rotation.y=Math.sin(t*.5)*.04;rec.visible=Math.sin(t*4)>-.2;
+  });
   POIS.push({n:'Højesterets indgang',quiet:true,t:'Fire søjler bærer den lyse portal foran Højesteret. Gå op ad trappen og ind i spillets lille vindfang.',x:COURT_ENTRY.x+COURT_ENTRY.nx*7,z:COURT_ENTRY.z+COURT_ENTRY.nz*7,r:7});
   POIS.push({n:'Statsministeriets indgang',quiet:true,t:'Indgangen fra Prins Jørgens Gård har mørke fyldningsdøre, en lys stenramme og nummer 11. I spillet fører døren til en lille, forenklet forhal.',x:PM_ENTRY.x+PM_ENTRY.nx*3,z:PM_ENTRY.z+PM_ENTRY.nz*3,r:6});
   POIS.push({n:'Slotspladsens presseområde',quiet:true,t:'En midlertidig opstilling med en tv-vogn, en radiovogn, kameraer, arbejdsbord og lys. Der er fri passage mellem udstyret og rundt om vognene.',x,z,r:13});
@@ -6691,7 +6714,11 @@ const INTERIOR = (() => {
     for(const [a,c]of[[-18,-1.5],[1.5,18]]){b(.3,12,c-a,ivory,40,y,(a+c)/2);b(.15,4.4,c-a,wood,40.22,y,(a+c)/2);}
     b(.3,8.75,3,ivory,40,y+3.25,0);
     for(const z of [-17.7,17.7])for(let x=41;x<78;x+=2.2){b(.09,4,.07,edge,x,y+.2,z);for(const h of [.3,2.05,4])b(1.85,.07,.08,edge,x+.92,y+h,z);}
-    for(const x of [40.3,77.7])for(let z=-16.5;z<17;z+=2.2){b(.07,4,.09,edge,x,y+.2,z);for(const h of [.3,2.05,4])b(.08,.07,1.85,edge,x,y+h,z+.92);}
+    for(const x of [40.3,77.7])for(let z=-16.5;z<17;z+=2.2){
+      // On the entry wall the panel strips stop at the door opening (z -1.5 to 1.5), so no laths hang across the doorway.
+      let z0=z,z1=z+1.85;if(x<41){if(z>-1.7&&z<1.7){if(z1<=1.6)continue;z0=1.6;}else b(.07,4,.09,edge,x,y+.2,z);}else b(.07,4,.09,edge,x,y+.2,z);
+      for(const h of [.3,2.05,4])b(.08,.07,z1-z0,edge,x,y+h,(z0+z1)/2);
+    }
     // Three high windows behind the chair, with white plaster surrounds.
     const winM=material('#d6e6e0',{emissive:'#d5e6df',emissiveIntensity:.45});
     for(const z of [-10,0,10]){
@@ -8739,7 +8766,7 @@ const LAAS = (() => {
   }
 
   // ---- every frame: what Ida can do where she stands
-  MYBOAT.laast = () => started && !GAADE.ok(['flag:sejlet']);   // the padlock on the boat
+  MYBOAT.laast = () => !KAL && started && !GAADE.ok(['flag:sejlet']);   // the padlock on the boat (only in the murder mystery)
   if (FOUNTAIN) FOUNTAIN.tilladt = () => GAADE.ok(['flag:springvand_09']);   // the fountain springs from 09.00
   HOOKS.frame.push(dt => {
     if (!started) return;
@@ -10473,7 +10500,7 @@ const KALENDER = (() => {
     glod.position.y = 0.25; glod.scale.setScalar(erInde ? 2.6 : taarn ? 0.9 : 1.9); o.g.add(glod); o.glod = glod;
     if (erUde) { o.x = h.ude.x; o.z = h.ude.z; o.y = h.ude.abs ? h.ude.y : groundAt(o.x, o.z, 30) + h.ude.y; o.r = h.ude.r || 3.4; gruppe.add(o.g); }
     else if (erInde) { o.x = h.inde.x; o.z = h.inde.z; o.y = (h.inde.gulv ? I.floor : 0) + h.inde.y; o.r = h.inde.r || (h.inde.place === 'stables' ? 3.4 : 2.6); inde.add(o.g); }
-    else { [o.x, o.z] = taarnPunkt(h.taarn.f, 1.5, -0.25); o.y = T_.FLOOR + 1.62; gruppe.add(o.g); }   // on the top rail, a few metres in front of her
+    else { [o.x, o.z] = taarnPunkt(h.taarn.f, 1.55, -0.1); o.y = T_.FLOOR + 1.49; gruppe.add(o.g); }   // on the top rail, a few metres in front of her
     o.g.position.set(o.x, o.y, o.z); if (erInde && h.inde.rot != null) o.g.rotation.y = h.inde.rot * Math.PI / 180;
     if (erUde) {   // a soft column of light over the next hat
       const straale = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 1.1, 16, 14, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe6a8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
@@ -10593,7 +10620,7 @@ const KALENDER = (() => {
     kort_.querySelector('#delTitel').textContent = D.titel; kort_.querySelector('#delTekst').textContent = D.tekst; kort_.querySelector('#delStatus').textContent = '';
     kort_.hidden = false; paused = true; keys.clear(); if (typeof resetTouch === 'function') resetTouch(); P.vel.set(0, 0, 0); kort_.querySelector('button').focus();
   }
-  const vink = { id: null, best: Infinity, t0: 0 };
+  const vink = { id: null, best: Infinity, t0: 0 }, HUE_V = new THREE.Vector3();
   function huerFrame(dt) {
     const ude_ = !I.on && !T_.on, n = S.huer.length;
     for (const o of HUO) {
@@ -10613,10 +10640,12 @@ const KALENDER = (() => {
       o.glod.material.opacity = (naeste ? 0.55 : 0.38) + 0.2 * Math.sin(tid * 2.4 + o.x);
       if (paused || cer || !started) continue;
       let naer = false;
-      if (o.taarn) naer = !T_.busy && Math.abs(angDiff(o.h.taarn.f, P.face)) < 0.42;
+      if (o.taarn) {   // up in the tower she slides along the gallery as she turns, so the hat is only taken once it is actually on the screen, near the middle
+        if (!T_.busy) { HUE_V.set(o.x, o.y + 0.15 * o.st, o.z).project(camera); naer = HUE_V.z < 1 && Math.abs(HUE_V.x) < 0.6 && Math.abs(HUE_V.y) < 0.85; }
+      }
       else if (o.inde) naer = Math.hypot(P.pos.x - I.x - o.x, P.pos.z - o.z) < o.r;
       else naer = Math.hypot(P.pos.x - o.x, P.pos.z - o.z) < o.r;
-      if (naer) { o.naerT = (o.naerT || 0) + dt; if (o.naerT > (o.taarn ? 0.5 : 0.05)) tagHue(o); } else o.naerT = 0;
+      if (naer) { o.naerT = (o.naerT || 0) + dt; if (o.naerT > (o.taarn ? 0.9 : 0.05)) tagHue(o); } else o.naerT = 0;
     }
     // the hosts
     for (const v of VAERTER) {

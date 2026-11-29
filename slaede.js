@@ -369,7 +369,7 @@ export function slaede(H) {
   }
 
   // ---------------------------------------------------------------- state
-  const S = { tur: false, s: 0, kurve: null, len: 0, ret: 1, vent: H.ofte ? 20 + Math.random() * 15 : 50 + Math.random() * 40, fase: 0, vink: 0, sagt: false, ho: 0, klokke: 0, frys: false, manuel: null, ture: 0, byggetMs: 0, afst: 999 };
+  const S = { tur: false, s: 0, kurve: null, len: 0, ret: 1, vent: H.ofte ? 8 + Math.random() * 8 : 50 + Math.random() * 40, fase: 0, vink: 0, sagt: false, ho: 0, klokke: 0, frys: false, manuel: null, ture: 0, byggetMs: 0, afst: 999 };
   const FART = 13;   // metres a second along the route
   function start(nr, ret) {
     klar();
@@ -466,14 +466,14 @@ export function slaede(H) {
       rig.visible = false; if (gnist && gnist.visible) gnister(dt, pos, false);
       if (!aktiv() || ind) return;
       S.vent -= dt;
-      if (S.vent <= 0 && (H.ofte || fald() > 0.15)) { if (H.ofte && pos && Math.random() < 0.7) start(naerTur(pos), Math.random() < 0.5 ? 1 : -1); else start(); }   // in the hat hunt he comes often and often low; otherwise only while it snows
+      if (S.vent <= 0 && (H.ofte || fald() > 0.15)) { if (H.ofte && pos && Math.random() < 0.85) start(naerTur(pos), Math.random() < 0.5 ? 1 : -1); else start(); }   // in the hat hunt he comes often and often low; otherwise only while it snows
       return;
     }
     if (S.manuel) {   // for testing: a fixed place
       const m = S.manuel; rig.position.set(m[0], m[1], m[2]); rig.rotation.set(m[4] || 0, m[3], m[5] || 0, 'YXZ');
     } else {
       if (!S.frys) S.s += FART * dt;
-      if (S.s >= S.len) { S.tur = false; rig.visible = false; S.vent = H.ofte ? 55 + Math.random() * 45 : 150 + Math.random() * 120; return; }
+      if (S.s >= S.len) { S.tur = false; rig.visible = false; S.vent = H.ofte ? 25 + Math.random() * 20 : 150 + Math.random() * 120; return; }
       punkt(S.s, P, T); punkt(Math.min(S.len, S.s + 6), T2);
       const yaw = yawAf(T), yaw2 = Math.atan2(T2.x - P.x, T2.z - P.z), drej_ = vinkel(yaw2 - yaw);
       rig.position.copy(P); rig.position.y += Math.sin(t * 1.1) * 0.35;
