@@ -164,7 +164,7 @@ export const KALENDER = {
     eyebrow: "24 af 24 lys",
     titel: "Glædelig jul på Borgen",
     tekst: [
-      ["fortaeller", "Alle 24 lys brænder på juletræet i Bibliotekshaven, og stjernen i toppen lyser. Ovre fra Holmens Kirke ringer klokken julen ind. Alle nisserne er kommet løbende hen til dig."],
+      ["fortaeller", "Alle 24 lys brænder på juletræet i Bibliotekshaven, og stjernen i toppen lyser. Ovre fra Holmens Kirke ringer klokken julen ind. Alle nisserne er kommet løbende hen til dig. Kaniner, egern og dådyr kommer springende hen til træet, og et nissekor stemmer i med en julesang."],
       ["Hr. Kirk", "Alle otte huer er fundet. Det var forventet. Jeg har allerede noteret det."],
       ["Bilag", "24 lys. Jeg har talt dem to gange. Det stemmer begge gange."],
     ],

@@ -67,3 +67,7 @@ Afprøvet i headless Chromium (Playwright) i telefonstørrelse (390 x 844 med to
 - Mordgåden, `?spor=krans` og `?spor=kalender24` starter uden JavaScript-fejl.
 
 Ikke afprøvet: en rigtig person, der spiller hele turen på en rigtig telefon, og lyden.
+
+
+## Finalen
+Når træet er tændt og nisserne er løbet hen til Ida, kommer 7 kaniner, 5 egern og 4 dådyr løbende og springende hen til træet, og et kor af 8 nisser stiller sig i en bue om træet og synger (bløde akkorder, klokker og svævende noder). Lukkekortet og deling kommer efter 17 sekunder (`FIN_T` i index.html). Efter genindlæsning står dyr og kor ved træet. Koden er `byggFinale`/`finaleFrame` i index.html.

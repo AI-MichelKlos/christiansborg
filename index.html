@@ -10587,7 +10587,8 @@ const KALENDER = (() => {
   let samling = null;
   function startSamling() {
     const n = TRAENISSER.length, px = P.pos.x, pz = P.pos.z, fa = P.face, frit = (x, z) => !inBuilding(x, z) && Math.hypot(x - trae.x, z - trae.z) > 4.4;
-    samling = { t: 0, dur: 7.5, scene: false };
+    samling = { t: 0, dur: 7.5, slutT: FIN_T, scene: false };
+    byggFinale(true);
     TRAENISSER.forEach((t, i) => {
       const a = fa + (i - (n - 1) / 2) * 0.44, r = 3 + (i % 2) * 1.05;
       let mx = px + Math.sin(a) * r, mz = pz + Math.cos(a) * r;
@@ -10600,6 +10601,117 @@ const KALENDER = (() => {
       }
       t.kom = { sx, sz, mx, mz, d0: i * 0.22 }; t.x = sx; t.z = sz; t.y = groundAt(sx, sz, 4);
     });
+  }
+  // ---- the Disney ending: rabbits, squirrels and deer hop and run over to the lit tree, and a carol choir of nisser sings behind it
+  const FIN_T = 17;   // seconds from the lit tree to the closing card; the animals and the choir have the world to themselves until then
+  let fin = null;
+  const lamb = c => new THREE.MeshLambertMaterial({ color: c });
+  function dyrBygg(art, farve, buk) {
+    const g = new THREE.Group(), d = new THREE.Group(); g.add(d);   // g is position and heading, d the body (it bobs and sits up)
+    const el = (sx, sy, sz, c, x, y, z, p = d) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), lamb(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); p.add(m); return m; };
+    const cy = (r0, r1, h, c, x, y, z, p = d) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 6), lamb(c)); m.position.set(x, y, z); p.add(m); return m; };
+    const a = { g, d, art, ben: [], ore: [], hale: null, hoved: null };
+    if (art === 'kanin') {
+      el(.15, .14, .24, farve, 0, .17, 0); a.hoved = new THREE.Group(); a.hoved.position.set(0, .27, .2); d.add(a.hoved);
+      el(.09, .085, .1, farve, 0, 0, 0, a.hoved); el(.02, .02, .02, '#e8a0a8', 0, -.01, .095, a.hoved);
+      for (const s of [-1, 1]) { el(.012, .012, .012, '#1a1412', s * .05, .03, .07, a.hoved); const o = cy(.02, .03, .2, farve, s * .035, .13, -.02, a.hoved); o.rotation.set(-.15, 0, s * .18); a.ore.push(o); }
+      a.hale = el(.055, .055, .055, '#f4f1ea', 0, .2, -.24); el(.06, .05, .09, farve, -.09, .04, .14); el(.06, .05, .09, farve, .09, .04, .14);
+    } else if (art === 'egern') {
+      el(.09, .1, .15, farve, 0, .2, 0); el(.06, .08, .08, '#f4ece0', 0, .19, .07); a.hoved = new THREE.Group(); a.hoved.position.set(0, .32, .1); d.add(a.hoved);
+      el(.07, .065, .075, farve, 0, 0, 0, a.hoved); el(.015, .015, .015, '#1a1412', 0, -.005, .07, a.hoved);
+      for (const s of [-1, 1]) { el(.012, .012, .012, '#1a1412', s * .04, .02, .055, a.hoved); const o = cy(.002, .02, .06, farve, s * .04, .08, 0, a.hoved); a.ore.push(o); }
+      a.hale = new THREE.Group(); a.hale.position.set(0, .18, -.12); d.add(a.hale); el(.07, .2, .09, farve, 0, .16, -.03, a.hale); el(.05, .08, .06, '#f1d6b0', 0, .31, -.05, a.hale);
+    } else {
+      el(.2, .22, .5, farve, 0, .85, 0); el(.17, .12, .3, '#e8d2b0', 0, .72, .05); const nk = cy(.07, .1, .46, farve, 0, 1.13, .44); nk.rotation.x = .6;
+      a.hoved = new THREE.Group(); a.hoved.position.set(0, 1.38, .6); d.add(a.hoved);
+      el(.085, .09, .17, farve, 0, 0, .06, a.hoved); el(.03, .03, .03, '#1a1412', 0, -.01, .22, a.hoved);
+      for (const s of [-1, 1]) { el(.014, .014, .014, '#1a1412', s * .07, .03, .08, a.hoved); const o = el(.03, .09, .02, farve, s * .09, .1, -.03, a.hoved); o.rotation.z = -s * .5; a.ore.push(o);
+        if (buk) { const t1 = cy(.012, .018, .3, '#6a4a2a', s * .05, .2, -.02, a.hoved); t1.rotation.z = -s * .35; const t2 = cy(.01, .014, .17, '#6a4a2a', s * .1, .32, -.0, a.hoved); t2.rotation.set(.3, 0, s * .6); const t3 = cy(.008, .012, .13, '#6a4a2a', s * .12, .33, -.04, a.hoved); t3.rotation.set(-.4, 0, -s * .1); } }
+      a.hale = el(.04, .07, .035, '#f4f1ea', 0, .98, -.5);
+      for (const [x, z] of [[-.11, .3], [.11, .3], [-.11, -.3], [.11, -.3]]) { const p = new THREE.Group(); p.position.set(x, .72, z); d.add(p); cy(.035, .022, .7, farve, 0, -.35, 0, p); el(.03, .03, .035, '#2a1d14', 0, -.7, .01, p); a.ben.push(p); }
+    }
+    return a;
+  }
+  const NOTE_TX = (() => {
+    const mk = dobbelt => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#ffe9b0'; x.strokeStyle = '#ffe9b0'; x.lineWidth = 5; x.shadowColor = '#ffb347'; x.shadowBlur = 8;
+      const hoved = (cx, cy_) => { x.beginPath(); x.ellipse(cx, cy_, 9, 6.5, -0.4, 0, 6.3); x.fill(); };
+      if (dobbelt) { hoved(20, 50); hoved(44, 44); x.beginPath(); x.moveTo(27, 48); x.lineTo(27, 14); x.lineTo(51, 8); x.lineTo(51, 42); x.stroke(); x.lineWidth = 7; x.beginPath(); x.moveTo(27, 16); x.lineTo(51, 10); x.stroke(); }
+      else { hoved(24, 50); x.beginPath(); x.moveTo(31, 48); x.lineTo(31, 12); x.quadraticCurveTo(46, 18, 44, 34); x.stroke(); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+    return [mk(false), mk(true)];
+  })();
+  const NOTER = Array.from({ length: 28 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: NOTE_TX[i % 2], transparent: true, depthWrite: false, fog: false, opacity: 0 })); s.visible = false; s.userData = { liv: 0 }; return s; });
+  const KOR = [
+    { hue: '#c22a2f', toej: '#2f7a4b', pige: true, haar: '#7d5a3a' }, { hue: '#2f6fb0', toej: '#8e1f24' }, { hue: '#f4f1ea', toej: '#2f5f3a', pige: true, haar: '#e0b060' }, { hue: '#a8252b', toej: '#3a4a7a' },
+    { hue: '#2f7a4b', toej: '#b3262a', pige: true, haar: '#3a2a20' }, { hue: '#e0a63a', toej: '#5a3a6a' }, { hue: '#c22a2f', toej: '#d9d2c0', pige: true, haar: '#a8602a' }, { hue: '#3a7a8a', toej: '#7a4a2a' },
+  ];
+  function byggFinale(anim) {
+    if (fin || !trae) return;
+    const g = new THREE.Group(); gruppe.add(g); for (const s of NOTER) g.add(s);
+    const tx = trae.x, tz = trae.z, px = P.pos.x, pz = P.pos.z, dl = Math.hypot(px - tx, pz - tz) || 1, ux = (tx - px) / dl, uz = (tz - pz) / dl, vx = -uz, vz = ux;   // u: from Ida to the tree, v: across
+    const frit = (x, z) => !inBuilding(x, z) && !waterAt(x, z) && Math.hypot(x - tx, z - tz) > 4.2, klar = (ax, az, bx, bz) => { for (let q = 0; q <= 10; q++) if (!frit(ax + (bx - ax) * q / 10, az + (bz - az) * q / 10) && q < 10 && q > 0) return false; return !inBuilding(ax, az) && !waterAt(ax, az); };
+    const gaa = [], dyr = [], kor = [];
+    // the choir: two rows in an arc behind the tree, seen from Ida; they walk in from further back
+    KOR.forEach((spec, i) => {
+      const an = (i - 3.5) * 0.38, rk = 8.6 + (i % 2) * 1.4, mx = tx + (ux * Math.cos(an) + vx * Math.sin(an)) * rk, mz = tz + (uz * Math.cos(an) + vz * Math.sin(an)) * rk;   // a wide arc round the back of the tree, so the singers stand out beside it
+      if (inBuilding(mx, mz) || waterAt(mx, mz)) return;
+      let sx = mx + (mx - tx) / rk * 12, sz = mz + (mz - tz) / rk * 12; if (!klar(sx, sz, mx, mz)) { sx = mx; sz = mz; }
+      const f = nisseFigur(spec); f.root.visible = false; g.add(f.root);
+      const k = { f, x: anim ? sx : mx, z: anim ? sz : mz, y: 0, sx, sz, mx, mz, d0: 1.2 + i * 0.35, dur: 6, ph: i * 1.3, art: 'kor', gaa: i, yaw: Math.atan2(tx - mx, tz - mz), kom: anim && (sx !== mx || sz !== mz) };
+      k.y = groundAt(k.x, k.z, 4); kor.push(k);
+    });
+    // the animals: from 20 to 34 m out in the open, on straight paths to the tree
+    const ART = [['kanin', 7, ['#b9a58a', '#8f7a60', '#d8d0c4', '#7d6a55', '#a89580', '#c9b9a0', '#e8e2d6'], 4.4], ['egern', 5, ['#b4572a', '#a04a22', '#c0652f', '#9a4a24', '#b85a2a'], 5.4], ['dyr', 4, ['#a8693a', '#9a5e32', '#b87a46', '#a8693a'], 6.4]];
+    let n = 0;
+    for (const [art, ant, farver, fart] of ART) for (let i = 0; i < ant; i++, n++) {
+      const am = art === 'dyr' ? 5.0 + (i * 1.9) % 5.2 : 3.4 + (n * 1.37) % 3.4, aa0 = n * 2.4 + (art === 'egern' ? 1 : 0), mx = tx + Math.sin(aa0) * am, mz = tz + Math.cos(aa0) * am;
+      let sx = mx, sz = mz;
+      if (!inBuilding(mx, mz) && !waterAt(mx, mz)) for (let k = 0; k < 16; k++) { const b = aa0 + 0.5 * ((k % 2) ? 1 : -1) * Math.ceil(k / 2), rr = (art === 'dyr' ? 26 : 20) + (n % 4) * 3 - (k > 9 ? 8 : 0), ax = tx + Math.sin(b) * rr, az = tz + Math.cos(b) * rr; if (frit(ax, az) && klar(ax, az, mx, mz)) { sx = ax; sz = az; break; } }
+      if (sx === mx && sz === mz) continue;
+      const a = dyrBygg(art, farver[i % farver.length], art === 'dyr' && i % 2 === 0); a.g.visible = false; g.add(a.g); a.g.scale.setScalar(art === 'kanin' ? 1.5 : art === 'egern' ? 1.6 : i % 2 ? 0.85 : 1.1);
+      Object.assign(a, { x: anim ? sx : mx, z: anim ? sz : mz, sx, sz, mx, mz, ph: n * 0.9, fart, kom: anim, d0: (art === 'dyr' ? 4.5 : art === 'kanin' ? 1.8 : 2.6) + ((n * 0.83) % 4.2), yaw: Math.atan2(tx - mx, tz - mz) });
+      a.t0 = 0; a.len = Math.hypot(mx - sx, mz - sz); dyr.push(a);
+    }
+    fin = { g, kor, dyr, t: 0, lyd: 0, anim, noteT: 0 };
+  }
+  function finaleLyd(dt) {   // a soft carol: slow chords in four steps and a bell melody on top
+    const ak = [[[130.8, 196, 261.6, 329.6], 523.3, 659.3], [[110, 164.8, 220, 261.6], 440, 523.3], [[87.3, 174.6, 220, 261.6], 440, 523.3], [[98, 196, 246.9, 293.7], 587.3, 493.9]];
+    const tl = Math.floor(fin.t / 2.6); if (tl < fin.lyd || fin.t < 2.6 * fin.lyd) return;
+    const [c, m1, m2] = ak[tl % 4]; fin.lyd = tl + 1;
+    c.forEach((f, i) => { tone(f, f * 1.003, i * 0.05, 3.2, 0.016, i < 1 ? 'triangle' : 'sine'); tone(f * 2.005, f * 2.01, i * 0.05, 3.0, 0.006, 'sine'); });
+    tone(m1, m1 * 1.002, 0.35, 0.9, 0.03, 'triangle'); tone(m2, m2 * 1.002, 1.35, 1.3, 0.03, 'triangle'); if (tl % 4 === 3) chime([1047, 1319, 1568, 2093], 0.025);
+  }
+  window.__fin = () => fin && { t: +fin.t.toFixed(1), kor: fin.kor.length, dyr: fin.dyr.length, vis: fin.g.visible, synlige: fin.dyr.filter(a => a.g.visible).length };   // test hook
+  function finaleFrame(dt, ude_) {
+    if (!trae) return;
+    if (!fin) { if (S.traeSet && !cer && ude_ && Math.hypot(P.pos.x - trae.x, P.pos.z - trae.z) < 100) byggFinale(false); return; }
+    const vis = !!S.traeSet && !cer && ude_ && Math.hypot(P.pos.x - trae.x, P.pos.z - trae.z) < 100; fin.g.visible = vis; if (!vis) return;
+    fin.t += dt; const t = fin.t;
+    if (fin.anim && t < 35 && !paused) finaleLyd(dt);
+    // the choir: they walk in, then sway and nod, and now and then a note floats up
+    for (const k of fin.kor) {
+      k.f.root.visible = true; let gaar = false;
+      if (k.kom) { const u = Math.min(1, Math.max(0, (t - k.d0) / k.dur)), e = u * u * (3 - 2 * u), px_ = k.x, pz_ = k.z; k.x = k.sx + (k.mx - k.sx) * e; k.z = k.sz + (k.mz - k.sz) * e; if (u > 0 && u < 1) { gaar = true; k.gaa += dt * 11; k.yaw = Math.atan2(k.mx - px_ || 1e-4, k.mz - pz_ || 1e-4); } if (u >= 1) { k.kom = false; k.yaw = Math.atan2(trae.x - k.mx, trae.z - k.mz); } }
+      k.y = groundAt(k.x, k.z, 4); const sing = !k.kom && t > k.d0 + 0.5;
+      k.f.root.position.set(k.x, k.y + (gaar ? Math.abs(Math.sin(k.gaa)) * 0.12 : sing ? Math.abs(Math.sin(t * 2.2 + k.ph)) * 0.03 : 0), k.z); k.f.root.rotation.y = k.yaw;
+      k.f.legs?.forEach((l, i) => { l.hip.rotation.x = gaar ? Math.sin(k.gaa + i * Math.PI) * 0.8 : 0; });
+      if (typeof animatePresence === 'function') animatePresence(k.f, dt, true); if (!gaar) nisseLiv(k.f, 9);
+      if (sing) { k.f.head.rotation.x = -0.14 + Math.sin(t * 2.2 + k.ph) * 0.12; k.f.g.rotation.z = Math.sin(t * 1.6 + k.ph) * 0.07;
+        if (!reduceMotion && Math.random() < dt * 0.35) { const s = NOTER.find(o => o.userData.liv <= 0); if (s) { Object.assign(s.userData, { liv: 3, x: k.x + (Math.random() - 0.5) * 0.4, y: k.y + 1.1, z: k.z + (Math.random() - 0.5) * 0.4, ph: Math.random() * 6 }); s.visible = true; } } }
+    }
+    for (const s of NOTER) { const u = s.userData; if (u.liv <= 0) { s.visible = false; continue; } u.liv -= dt; u.y += dt * 0.7; const a = 3 - u.liv; s.position.set(u.x + Math.sin(a * 2 + u.ph) * 0.35, u.y, u.z + Math.cos(a * 1.7 + u.ph) * 0.2); s.scale.setScalar(0.42); s.material.opacity = Math.min(1, a * 2, u.liv) * 0.95; }
+    // the animals: hop, scurry and trot over, then settle round the tree and look up at it
+    for (const a of fin.dyr) {
+      const u = a.kom ? Math.min(1, Math.max(0, (t - a.d0) / (a.len / a.fart))) : 1;
+      if (a.kom) { a.x = a.sx + (a.mx - a.sx) * u; a.z = a.sz + (a.mz - a.sz) * u; if (u >= 1) a.kom = false; }
+      const rorer = a.kom && u > 0 && u < 1; a.g.visible = !a.kom || u > 0;
+      a.g.position.set(a.x, groundAt(a.x, a.z, 4), a.z);
+      const want = rorer ? Math.atan2(a.mx - a.sx, a.mz - a.sz) : Math.atan2(trae.x - a.x, trae.z - a.z) + Math.sin(t * 0.4 + a.ph) * 0.35; let dy = want - a.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.g.rotation.y += dy * (1 - Math.exp(-dt * (rorer ? 10 : 3)));
+      const ph = (rorer ? t : 0) * (a.art === 'kanin' ? 9 : a.art === 'egern' ? 14 : 7) + a.ph;
+      if (a.art === 'kanin') { a.d.position.y = rorer ? Math.abs(Math.sin(ph)) * 0.24 : Math.max(0, Math.sin(t * 1.3 + a.ph * 3) - 0.93) * 2.4; a.d.rotation.x = rorer ? -Math.cos(ph) * 0.22 : 0; a.hoved.rotation.x = rorer ? 0 : Math.max(0, Math.sin(t * 2.6 + a.ph)) * 0.5; a.ore.forEach((o, i) => { o.rotation.x = -0.15 + (rorer ? 0.5 : Math.sin(t * 1.1 + a.ph + i) * 0.12); }); }
+      else if (a.art === 'egern') { a.d.position.y = rorer ? Math.abs(Math.sin(ph)) * 0.1 : 0; a.d.rotation.x = rorer ? -0.15 : -0.5; a.hale.rotation.x = rorer ? 0.6 : 0.1 + Math.sin(t * 2.2 + a.ph) * 0.12; a.hale.rotation.z = Math.sin(t * 3 + a.ph) * 0.15; a.hoved.rotation.x = rorer ? 0 : 0.3 + Math.sin(t * 1.4 + a.ph) * 0.15; }
+      else { a.d.position.y = rorer ? Math.abs(Math.sin(ph)) * 0.1 : 0; a.ben.forEach((b, i) => { b.rotation.x = rorer ? Math.sin(ph + (i % 2 ? Math.PI : 0) + (i > 1 ? 1.4 : 0)) * 0.7 : 0; }); a.hoved.rotation.x = rorer ? -0.15 : -0.35 + Math.sin(t * 0.7 + a.ph) * 0.12; a.hale.rotation.x = Math.sin(t * 5 + a.ph) * 0.15; a.ore.forEach((o, i) => { o.rotation.x = Math.sin(t * 1.3 + a.ph + i * 2) * 0.2; }); }
+    }
   }
   // ---- the end: offer to send the game on to a friend, by the phone's own share sheet, a link or LinkedIn
   function visDel() {
@@ -10659,11 +10771,12 @@ const KALENDER = (() => {
       if (!paused && !cer && dist < (o.ude ? 3.3 : 2.8)) offerAction({ id: 'hu-hej', label: `Sig hej til ${v.ns.kort || v.ns.navn}`, prio: 9, run: () => hils(v.h) });
     }
     salnisserFrame(dt);
+    finaleFrame(dt, ude_);
     // the end
     if (trae && n >= NH && !S.traeSet && ude_ && !paused && $('scene').hidden && Math.hypot(P.pos.x - trae.x, P.pos.z - trae.z) < 16) startCer();
     if (samling) {
       samling.t += dt;
-      if (!samling.scene && samling.t > samling.dur) { samling.scene = true; const sl = K.slut; GAADE.scene({ eyebrow: sl.eyebrow, title: sl.titel, lines: sl.tekst, btn: sl.knap || 'Videre', efter: () => visDel() }); }
+      if (!samling.scene && samling.t > samling.slutT) { samling.scene = true; const sl = K.slut; GAADE.scene({ eyebrow: sl.eyebrow, title: sl.titel, lines: sl.tekst, btn: sl.knap || 'Videre', efter: () => visDel() }); }
     }
     for (const t of TRAENISSER) {
       const vis = !!S.traeSet && !cer && ude_ && Math.hypot(P.pos.x - t.x, P.pos.z - t.z) < 90; t.f.root.visible = vis; if (!vis) continue;
