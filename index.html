@@ -6013,6 +6013,61 @@ const TOWER = (() => {
   const panelTex=ctex(512,256,(c,W,H)=>{c.fillStyle='#c9c5ad';c.fillRect(0,0,W,H);c.fillStyle='#333e37';c.font='30px Georgia';c.textAlign='center';c.fillText('CHRISTIANSBORG',W/2,55);c.font='24px Georgia';c.fillText('Udsigten · 44 meter',W/2,100);c.strokeStyle='#596357';c.lineWidth=2;c.beginPath();c.moveTo(40,200);for(let i=0;i<12;i++){c.lineTo(40+i*38,200-(i%3)*26);c.lineTo(58+i*38,200-(i%3)*26-15);}c.stroke();},{wrap:false});
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(.95,.48),new THREE.MeshBasicMaterial({map:panelTex}));panel.position.set(2.6,1.04,1.1);panel.rotation.set(-.55,Math.PI,0);rail.add(panel);
   bakeGroup(rail); rail.traverse(o => { o.castShadow = false; });
+  // Two pigeons perch by the view, then take off after a short stay.
+  // They are added after baking so the wings can move without rebuilding the rail.
+  const pigeonSphere = new THREE.SphereGeometry(1, 10, 7);
+  const pigeonBeak = new THREE.CylinderGeometry(0, .035, .10, 5);
+  const pigeonFoot = new THREE.CylinderGeometry(.012, .012, .10, 5);
+  const pigeonGrey = [tm('#858b91'), tm('#737d86')], pigeonWing = tm('#626a74');
+  const pigeonNeck = tm('#596e70'), pigeonEye = tm('#20252a'), pigeonBill = tm('#bca68d'), pigeonRed = tm('#9e6764');
+  function makePigeon(x, delay, side, color) {
+    const g = new THREE.Group(); rail.add(g);
+    const part = (geo, mat, px, py, pz, sx, sy, sz, parent = g) => {
+      const m = mesh(geo, mat, px, py, pz, { parent, cast: false });
+      m.scale.set(sx, sy, sz); return m;
+    };
+    part(pigeonSphere, color, 0, .15, 0, .18, .13, .27);
+    part(pigeonSphere, pigeonNeck, 0, .23, .17, .10, .11, .11);
+    part(pigeonSphere, color, 0, .29, .22, .09, .09, .09);
+    part(pigeonSphere, pigeonGrey[0], 0, .13, -.23, .10, .045, .15);
+    for (const s of [-1, 1]) {
+      part(pigeonSphere, pigeonEye, s * .077, .31, .255, .012, .012, .012);
+      part(pigeonFoot, pigeonRed, s * .065, .035, -.035, 1, 1, 1);
+    }
+    const beak = part(pigeonBeak, pigeonBill, 0, .27, .33, 1, 1, 1); beak.rotation.x = Math.PI / 2;
+    const wings = [-1, 1].map(s => {
+      const pivot = new THREE.Group(); pivot.position.set(s * .13, .20, -.02); g.add(pivot);
+      part(pigeonSphere, pigeonWing, s * .11, 0, 0, .20, .035, .14, pivot);
+      return pivot;
+    });
+    return { g, wings, x, delay, side };
+  }
+  const pigeons = [
+    makePigeon(-1.65, 10, -1, pigeonGrey[0]),
+    makePigeon(1.35, 13, 1, pigeonGrey[1])
+  ];
+  let pigeonTime = 0;
+  function resetPigeons() {
+    pigeonTime = 0;
+    for (const p of pigeons) {
+      p.g.visible = true; p.g.position.set(p.x, 1.47, 1.54); p.g.rotation.set(0, 0, 0);
+      p.wings[0].rotation.z = -.1; p.wings[1].rotation.z = .1;
+    }
+  }
+  resetPigeons();
+  HOOKS.frame.push(dt => {
+    if (!T.on || T.busy || paused || document.hidden) return;
+    pigeonTime += dt;
+    for (const p of pigeons) {
+      const flying = pigeonTime - p.delay;
+      if (flying < 0) continue;
+      if (flying > 3.2) { p.g.visible = false; continue; }
+      p.g.position.set(p.x + p.side * flying * .45, 1.47 + flying * 1.35 + flying * flying * .16, 1.54 + flying * 4.5);
+      p.g.rotation.x = -.12;
+      const flap = .55 + .55 * Math.sin(flying * 22);
+      p.wings[0].rotation.z = -flap; p.wings[1].rotation.z = flap;
+    }
+  });
 
   // Distant landmarks for the observation deck only. Approximate geographic coordinates,
   // projected into the existing metre-based OSM world (east = x, south = z).
@@ -6112,6 +6167,7 @@ const TOWER = (() => {
   function enter() {
     document.body.classList.add('inTowerView');T.on = true; T.zoom = 0; P.vel.set(0, 0, 0);
     P.face = Math.atan2(OUT[0], OUT[1]); cam.yaw = P.face + Math.PI; cam.pitch = 0.35;   // first she looks out over Slotspladsen
+    resetPigeons();
     rail.visible = true; towerSkyline.visible = true; camera.far = 5500; camera.updateProjectionMatrix();
     scene.fog.near = 380; scene.fog.far = 5200; $('jump').style.display = 'none';   // no binoculars up here
   }
