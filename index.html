@@ -6179,14 +6179,15 @@ const TOWER = (() => {
         }
         const local = (lx,lz) => [x + lx*Math.cos(houseAngle) + lz*Math.sin(houseAngle), z - lx*Math.sin(houseAngle) + lz*Math.cos(houseAngle)];
         if (cityRand()<.19) {
-          const [sx,sz] = local((cityRand()<.5?-1:1)*w*.19,(cityRand()-.5)*d*.42);
-          box(2.3,4.8,2.5,wall,sx,h+rise*.58,sz,{parent:towerSkyline,ry:houseAngle,cast:false});
+          const [sx,sz] = local((cityRand()<.5?-1:1)*w*.12,(cityRand()-.5)*d*.3);
+          box(2.3,5.5,2.5,wall,sx,h+rise*.45,sz,{parent:towerSkyline,ry:houseAngle,cast:false});
         }
         if (style>=.49 && cityRand()<.14) {
-          const [dx,dz] = local((cityRand()<.5?-1:1)*w*.27,(cityRand()-.5)*d*.35);
-          box(5.2,2.7,4.5,wall,dx,h+rise*.43,dz,{parent:towerSkyline,ry:houseAngle,cast:false});
-          const dormer = mesh(gableRoof,roof,dx,h+rise*.43+2.7,dz,{parent:towerSkyline,ry:houseAngle,cast:false});
-          dormer.scale.set(5.6,2.1,4.9);
+          const [dx,dz] = local((cityRand()<.5?-1:1)*w*.24,(cityRand()-.5)*d*.35);
+          const dormerH = Math.min(2.2,rise*.28), dormerRoofH = Math.min(1.1,rise*.17);
+          box(5.2,dormerH,4.5,wall,dx,h+rise*.35,dz,{parent:towerSkyline,ry:houseAngle,cast:false});
+          const dormer = mesh(gableRoof,roof,dx,h+rise*.35+dormerH,dz,{parent:towerSkyline,ry:houseAngle,cast:false});
+          dormer.scale.set(5.6,dormerRoofH,4.9);
         }
       }
     }
