@@ -5,7 +5,8 @@
 //   2. Slotspladsen: en far, der slæber på et alt for stort juletræ. Han trækker, glider og sætter sig i sneen, og børnene griner
 //   3. Slotspladsen ved Tårnet: en julemand med en messingklokke ved en gryde og et kor på fire, der synger »Glade jul«
 //   5. Ridebanen: to børn kaster snebolde efter en snemand med slips, hat og mappe
-//   6. Slotspladsen ved porten til Rigsdagsgården: ti venlige demonstranter med et banner: Nej tak til dagpengeforringelser
+//   6. Slotspladsen ved porten til Rigsdagsgården: ti venlige demonstranter med et banner: Drop opholdskravet (igen).
+//      Ved siden af dem holder en kaffevogn, hvor to i blå flyverdragter byder på kaffe
 //   7. Tøjhusgade: cyklister, der kører frem og tilbage i højre side af vejen, og tre parkerede cykler ved en husmur
 //   8. Bibliotekshaven: H.C. Andersen går en tur om bassinet med høj hat og stok og letter på hatten for Ida
 //   9. Højbro Plads: en skøjtebane med lyskæder, hvor fem løber rundt, og en pige laver piruetter
@@ -399,6 +400,9 @@ export function episoder(H) {
   // sammen, en drikker kaffe af et krus, to har små skilte, en klapper, en vinker, og et barn sidder på sin fars skuldre.
   // De skifter vægt, trækker vejret (med lidt damp i kulden) og kigger rundt, hver i sin egen takt. Når Ida kommer tæt på,
   // kigger de på hende, nikker og vinker.
+  // Ved siden af dem står en kaffevogn med en kaffebeholder, en stak krus og en stribet baldakin. To frivillige i blå
+  // flyverdragter passer den: en bag disken, der skænker op og rækker koppen frem, og en ved siden af vognen, der byder
+  // Ida på kaffe, når hun kommer forbi.
   // Ydelse: hver person er fire bagte dele (krop med ben, hoved og to arme), og alt tøjet er bagt ind i dem. Dampen er ét
   // punktsæt, og skiltene deler ét lærred.
   function stangGreb(lx, lz, ry, sc, kv, a, tx, ty, tz) {   // the elbow bend that lets arm a reach (tx, ty, tz) in the scene
@@ -411,8 +415,8 @@ export function episoder(H) {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 200; const c = cv.getContext('2d');
     c.fillStyle = '#f4efe2'; c.fillRect(0, 0, 1024, 200); c.strokeStyle = '#b3262a'; c.lineWidth = 14; c.strokeRect(7, 7, 1010, 186);
     c.fillStyle = '#b3262a'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '700 64px Georgia, serif'; c.fillText('NEJ TAK TIL', 512, 62);
-    c.font = '800 70px Georgia, serif'; c.fillText('DAGPENGEFORRINGELSER', 512, 140, 960);
+    c.font = '800 72px Georgia, serif'; c.fillText('DROP OPHOLDSKRAVET', 512, 66, 960);
+    c.font = '700 58px Georgia, serif'; c.fillText('(IGEN)', 512, 142);
     const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
     const bm = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }); bm.userData.sne = true; bm.onBeforeCompile = () => {};
     const banner = new THREE.Group(); banner.userData.fri = true; banner.position.set(0, 0, 0.9); g.add(banner);
@@ -471,6 +475,65 @@ export function episoder(H) {
     colCirc(...e.ver(0, 0.3), 2.6, 2.2);
     for (const s of [-1, 1]) colCirc(...e.ver(s * 3.2, 1.0), 0.5, 2.2);
 
+    // ------- kaffevognen ved siden af demonstrationen. Disken vender skråt ud mod pladsen, så man kan gå hen til den udefra.
+    const KAFFESKILT = (() => {   // skiltet foran på vognen, tegnet på et lærred ligesom banneret
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 240; const c = cv.getContext('2d');
+      c.fillStyle = '#f4efe2'; c.fillRect(0, 0, 512, 240);
+      c.strokeStyle = '#1f5a37'; c.lineWidth = 12; c.strokeRect(9, 9, 494, 222);
+      c.fillStyle = '#1f5a37'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '800 92px Georgia, serif'; c.fillText('KAFFE', 256, 92, 440);
+      c.font = '700 48px Georgia, serif'; c.fillText('tag en kop', 256, 172, 440);
+      const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.MeshBasicMaterial({ map: tex }); m.userData.sne = true; return m;
+    })();
+    const vogn = new THREE.Group(); vogn.position.set(5.9, 0, 0.9); vogn.rotation.y = -0.7; g.add(vogn);
+    const mGroen = tm('#2f6f4a'), mKrus = tm('#f4f1ea'), mStaal = tm('#b9bec4');
+    stk(G.kasse, mGroen, vogn, 0, 0.63, 0, 1.9, 0.6, 0.8);                                    // selve vognkassen
+    stk(G.kasse, M.moerktTrae, vogn, 0, 0.99, 0, 2.08, 0.09, 0.96);                           // bordpladen
+    stk(G.kasse, M.moerktTrae, vogn, 0, 0.33, 0, 1.94, 0.07, 0.84);                           // en liste forneden
+    const skiltFront = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.44), KAFFESKILT);
+    skiltFront.position.set(0, 0.66, 0.404); skiltFront.userData.fri = true; vogn.add(skiltFront);
+    for (const sd of [-1, 1]) {                                                               // hjulene og håndtaget bagpå
+      stk(G.cyl, M.jern, vogn, sd * 0.84, 0.31, 0.02, 0.31, 0.09, 0.31).rotation.z = Math.PI / 2;
+      stk(G.cyl, M.messing, vogn, sd * 0.9, 0.31, 0.02, 0.09, 0.04, 0.09).rotation.z = Math.PI / 2;
+      stk(G.cyl, M.moerktTrae, vogn, sd * 0.78, 0.9, -0.74, 0.03, 0.78, 0.03).rotation.x = Math.PI / 2;
+      stk(G.cyl, M.moerktTrae, vogn, sd * 0.93, 1.5, -0.08, 0.035, 1.06, 0.035);              // stolperne til baldakinen
+    }
+    stk(G.cyl, M.moerktTrae, vogn, 0, 0.9, -1.1, 0.035, 1.56, 0.035).rotation.z = Math.PI / 2;   // tværpinden, man trækker i
+    for (let i = 0; i < 5; i++) stk(G.kasse, i % 2 ? M.hvid : M.roed, vogn, -0.84 + i * 0.42, 2.06, 0.06, 0.42, 0.1, 1.45).rotation.x = -0.18;   // baldakinen, stribet på tværs
+    stk(G.cyl, mStaal, vogn, -0.12, 1.3, -0.04, 0.2, 0.27, 0.2);                              // kaffebeholderen med låg og hane
+    stk(G.cyl, M.messing, vogn, -0.12, 1.58, -0.04, 0.21, 0.025, 0.21);
+    stk(G.lilleKugle, M.messing, vogn, -0.12, 1.63, -0.04, 0.055, 0.05, 0.055);
+    stk(G.kasse, M.sort, vogn, -0.12, 1.14, 0.16, 0.08, 0.06, 0.1);
+    stk(G.cyl, M.messing, vogn, -0.12, 1.09, 0.19, 0.016, 0.1, 0.016);
+    stk(G.cyl, tm('#b3262a'), vogn, -0.68, 1.2, 0.08, 0.085, 0.16, 0.085);                    // en termokande ved siden af
+    stk(G.cyl, M.sort, vogn, -0.68, 1.37, 0.08, 0.07, 0.03, 0.07);
+    for (let i = 0; i < 4; i++) stk(G.cyl, mKrus, vogn, -0.52, 1.08 + i * 0.07, -0.12, 0.05, 0.05, 0.05);   // en stak krus
+    for (const [cx, cz] of [[0.3, 0.16], [0.62, 0.02], [0.14, 0.04]]) stk(G.cyl, mKrus, vogn, cx, 1.08, cz, 0.046, 0.05, 0.046);
+    stk(G.kasse, M.trae, vogn, 0.87, 1.07, 0.06, 0.42, 0.06, 0.32);                           // et fad med småkager
+    for (let i = 0; i < 6; i++) stk(G.lilleKugle, M.mandel, vogn, 0.73 + (i % 3) * 0.14, 1.12, -0.02 + (i > 2 ? 0.13 : 0), 0.05, 0.02, 0.05, false);
+    const kaffeLys = [];
+    for (let i = 0; i < 5; i++) { const sp = new THREE.Sprite(glodMat(i % 2 ? '#ffd27a' : '#ff9a3c', 0.85)); sp.position.set(-0.8 + i * 0.4, 1.9, 0.62); sp.scale.setScalar(0.26); vogn.add(sp); kaffeLys.push(sp); }
+    const kaffeDamp = [0, 1, 2].map(i => { const sp = new THREE.Sprite(dampMat()); vogn.add(sp); return { s: sp, f: i / 3 }; });
+    const kopDamp = [0, 1].map(i => { const sp = new THREE.Sprite(dampMat()); vogn.add(sp); return { s: sp, f: i / 2 }; });
+    // de to frivillige i blå flyverdragter
+    const FLY = '#2f5fa8';
+    const flyverdragt = (o) => demonstrant(Object.assign({
+      coat: FLY, trousers: FLY, dyneaerme: true,
+      toej: [dyne(FLY, [0.78, 0.92, 1.06, 1.2, 1.34, 1.48]), lynlaas('#1b2b4a', 0.72, 1.6, 0.024), lommer('#27508c', 1.0)],
+      vanter: ['#e8dcc6', FLY], stoevle: ['#2a1d14', '#e8dcc6'],
+    }, o));
+    const skaenker = placer(flyverdragt({ skin: '#e9bd99', hair: '#6b4a2f', hairStyle: 'kort', scale: 1.02, ben: 1,
+      hue: [strikhue('#b3262a', HV, HV, HV)], ansigt: [skaeg('#5a3c26'), kinder()],
+      arm: [null, krus(HV)], boej: [1.15, 1.35] }), vogn, 0.5, -0.8, 0);
+    const byder = placer(flyverdragt({ skin: '#f4d2b8', hair: '#b4612f', kvinde: true, long: true, hairStyle: 'hestehale', scale: 0.96, ben: -1,
+      hue: [strikhue('#e0a63a', '#e0a63a', HV, '#b3262a')], ansigt: [kinder()],
+      arm: [null, krus(HV)], boej: [1.05, 1.3] }), vogn, 1.45, 0.3, -0.55);
+    colCirc(...e.ver(5.9, 0.9), 1.45, 2.2);
+    colCirc(...e.ver(6.68, 0.52), 0.45, 2.2);
+    colCirc(...e.ver(6.82, 2.06), 0.45, 2.2);
+    const [vognX, vognZ] = e.ver(6.2, 1.2);
+
     // damp: ånde fra alle og fra kruset, i ét punktsæt
     const N = folk.length * 2 + 3, dPos = new Float32Array(N * 3), dFarve = new Float32Array(N * 4);
     for (let i = 0; i < N; i++) dFarve.set([0.93, 0.95, 0.98, 0], i * 4);
@@ -498,6 +561,50 @@ export function episoder(H) {
     const BL = [0, 0], klem = (x, a) => Math.max(-a, Math.min(a, x));
     const lomme = (d, i, t) => { const s = i ? 1 : -1; grib(d.f, i, s * 0.165, 1.0 + Math.sin(t * 0.7 + d.p + i) * 0.01, 0.16); };
     let varNaer = false, hilsT = 99, snakT = 0, taler = 0;
+
+    // kaffevognen: damp fra beholderen, lys i baldakinen, og de to frivillige, der skænker og byder frem
+    let bYaw = 0, bPitch = 0, byderAtt = 0, budt = false, sYaw = 0;
+    const kaffeUpd = (t, dt, pos) => {
+      const dV = Math.hypot(pos.x - vognX, pos.z - vognZ), taet = dV < 9;
+      for (const d of kaffeDamp) {   // dampen op fra kaffebeholderen
+        const k = (t * 0.3 + d.f) % 1;
+        d.s.position.set(-0.6 + Math.sin(k * 5 + d.f * 9) * 0.07, 1.64 + k * 0.85, -0.04 + k * 0.07);
+        d.s.scale.setScalar(0.2 + k * 0.5); d.s.material.opacity = Math.sin(k * Math.PI) * 0.24;
+      }
+      kaffeLys.forEach((sp, i) => { sp.material.opacity = 0.6 + Math.sin(t * 2.1 + i * 1.6) * 0.22; });
+      // ham bag disken: koppen ned under hanen, op, og frem over disken. Så en ny kop, og forfra.
+      const cy = (t * 0.13 + 0.2) % 1;
+      const haeld = ramp(cy, 0.04, 0.16) * (1 - ramp(cy, 0.42, 0.54)), frem = ramp(cy, 0.58, 0.7) * (1 - ramp(cy, 0.88, 1));
+      const hx = lerp(lerp(0.08, -0.4, haeld), -0.02, frem), hy = lerp(lerp(1.16, 1.12, haeld), 1.28, frem), hz = lerp(lerp(0.27, 0.45, haeld), 0.58, frem);
+      grib(skaenker, 1, hx, hy + Math.sin(t * 1.4) * 0.008, hz);
+      grib(skaenker, 0, -0.21, 1.06 + Math.sin(t * 0.8) * 0.015, 0.32);
+      lodret(skaenker, 1, 0, 0);
+      skaenker.g.rotation.z = Math.sin(t * 0.8) * 0.02; skaenker.g.rotation.x = 0.05 + haeld * 0.07;
+      skaenker.g.scale.y = 1.02 * (1 + Math.sin(t * 1.5) * 0.005);
+      sYaw += ((taet && frem > 0.3 ? 0.3 : -0.35 + haeld * 0.08) - sYaw) * (1 - Math.exp(-dt * 3));
+      skaenker.head.rotation.set(0.22 - frem * 0.14, sYaw, 0);
+      // hende ved siden af vognen: hun rækker koppen frem og kigger på Ida, når hun kommer forbi
+      byderAtt += ((taet ? 1 : 0) - byderAtt) * (1 - Math.exp(-dt * 2.2));
+      const raek = byderAtt, vip = Math.sin(t * 1.3);
+      grib(byder, 1, lerp(0.13, 0.33, raek), lerp(1.14, 1.31, raek) + vip * 0.012, lerp(0.29, 0.54, raek));
+      grib(byder, 0, -0.17, 1.02 + vip * 0.01, 0.17);
+      lodret(byder, 1, 0, 0);
+      byder.g.rotation.z = Math.sin(t * 0.9 + 1) * 0.022; byder.g.rotation.x = 0.02;
+      byder.g.scale.y = 0.96 * (1 + Math.sin(t * 1.6 + 1) * 0.005);
+      let tY = Math.sin(t * 0.25) * 0.5, tP = 0.04;
+      if (byderAtt > 0.02) { blik(byder, tw.copy(ida), BL); if (Math.abs(BL[0]) < 1.7) { tY = lerp(tY, BL[0], byderAtt); tP = lerp(tP, BL[1], byderAtt); } }
+      bYaw += (klem(tY, 1.1) - bYaw) * (1 - Math.exp(-dt * 4)); bPitch += (klem(tP, 0.4) - bPitch) * (1 - Math.exp(-dt * 4));
+      byder.head.rotation.set(bPitch, bYaw, Math.sin(t * 0.6) * 0.04);
+      const kop = byder.elbows[1].userData.hold;   // lidt damp op fra koppen, hun holder frem
+      if (kop) for (const d of kopDamp) {
+        const k = (t * 0.5 + d.f) % 1;
+        kop.localToWorld(tw.set(0, 0.1, 0.045)); vogn.worldToLocal(tw);
+        d.s.position.set(tw.x + Math.sin(t * 2 + d.f * 6) * 0.02, tw.y + k * 0.3, tw.z);
+        d.s.scale.setScalar(0.1 + k * 0.26); d.s.material.opacity = Math.sin(k * Math.PI) * 0.18;
+      }
+      if (dV < 6.5 && !budt) { budt = true; H.toast?.('Kaffe? Den er lige brygget, og den koster ingenting.'); }
+      if (dV > 13) budt = false;
+    };
 
     return (t, dt, pos) => {
       // Ida: tæt på og foran dem?
@@ -600,6 +707,7 @@ export function episoder(H) {
         putDamp(k++, tw, Math.sin(kk * Math.PI) * 0.16);
       }
       dGeo.attributes.position.needsUpdate = true; dGeo.attributes.color.needsUpdate = true;
+      kaffeUpd(t, dt, pos);
     };
   });
 

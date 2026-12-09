@@ -26,8 +26,8 @@ export const KALENDER = {
     titel: "Otte huer og et træ",
     replikker: [
       ["fortaeller", "Det sner på Slotsholmen. Juletræet i Bibliotekshaven har 24 lys, og de er alle sammen slukket."],
-      ["Hr. Kirk", "Nisserne har gemt otte nissehuer på deres yndlingssteder. For hver hue, du finder, tænder vi tre lys på træet."],
-      ["Hr. Kirk", "Den første kan du se herfra. Den lyser ude på Højbro."],
+      ["Hr. Borg", "Nisserne har gemt otte nissehuer på deres yndlingssteder. For hver hue, du finder, tænder vi tre lys på træet."],
+      ["Hr. Borg", "Den første kan du se herfra. Den lyser ude på Højbro."],
     ],
   },
 
@@ -63,7 +63,7 @@ export const KALENDER = {
       farve: "#c8262d", kant: "#f4f1ea",
       nisse: "pind", vaert: { x: -10.2, z: -169.4, face: 250 },
       historie: [
-        ["Hr. Kirk", "Vidste du, at den tyske sociolog Niklas Luhmann kaldte julen en gensidig beskatning til fordel for handlen? En skat, som selv Folketinget ikke har behøvet at vedtage!"],
+        ["Hr. Borg", "Vidste du, at den tyske sociolog Niklas Luhmann kaldte julen en gensidig beskatning til fordel for handlen? En skat, som selv Folketinget ikke har behøvet at vedtage!"],
       ],
     },
     {
@@ -165,7 +165,7 @@ export const KALENDER = {
     titel: "Glædelig jul på Borgen",
     tekst: [
       ["fortaeller", "Alle 24 lys brænder på juletræet i Bibliotekshaven, og stjernen i toppen lyser. Ovre fra Holmens Kirke ringer klokken julen ind. Alle nisserne er kommet løbende hen til dig. Kaniner, egern og dådyr kommer springende hen til træet, og et nissekor stemmer i med en julesang."],
-      ["Hr. Kirk", "Alle otte huer er fundet. Det var forventet. Jeg har allerede noteret det."],
+      ["Hr. Borg", "Alle otte huer er fundet. Det var forventet. Jeg har allerede noteret det."],
       ["Bilag", "24 lys. Jeg har talt dem to gange. Det stemmer begge gange."],
     ],
     knap: "Glædelig jul",
@@ -200,7 +200,7 @@ export const KALENDER = {
   },
 
   nisser: {
-    pind: { navn: "Hr. Kirk", kort: "Hr. Kirk", rolle: "Kontornisse i Finansministeriet siden 1849", hue: "#a8252b", toej: "#6f7780", bukser: "#4c525b", kontor: { vest: "#3c424b", sloejfe: "#b3262a" } },
+    pind: { navn: "Hr. Borg", kort: "Hr. Borg", rolle: "Kontornisse i Finansministeriet siden 1849", hue: "#a8252b", toej: "#6f7780", bukser: "#4c525b", kontor: { vest: "#3c424b", sloejfe: "#b3262a" } },
     kendelse: { navn: "Hofdame Thyra", kort: "Thyra", pige: true, haar: "#5a3a26", rolle: "Taffelnisse i De Kongelige Repræsentationslokaler. Har dækket op til 117 gallamiddage", hue: "#7a1f24", toej: "#b52a2e", skoert: "#2e6446", bukser: "#2b2326", krave: "#f6f1e6", knapper: "#d9b25a", broche: "#c8262d" },
     bro: { navn: "Brovogter Knud", kort: "Knud", rolle: "Nisse på Marmorbroen. Har holdt øje med pavillonerne i mere end 280 år", hue: "#2f5fa8", toej: "#5a4a3a", bukser: "#3a3a3a" },
     hov: { navn: "Staldmester Gerda", kort: "Gerda", pige: true, hoetyv: true, haar: "#b8743a", rolle: "Staldnisse i De Kongelige Stalde. Har aldrig haft fri en juleaften", hue: "#a8252b", toej: "#7a5a3a" },
