@@ -6,6 +6,7 @@
 //   3. Slotspladsen ved Tårnet: en julemand med en messingklokke ved en gryde og et kor på fire, der synger »Glade jul«
 //   5. Ridebanen: to børn kaster snebolde efter en snemand med slips, hat og mappe
 //   6. Slotspladsen ved porten til Rigsdagsgården: ti venlige demonstranter med et banner: Drop opholdskravet (igen).
+//      To stormlygter hænger i bannerstængerne, og en hund med nissehue snuser rundt i snoren
 //      Ved siden af dem holder en kaffevogn, hvor to i blå flyverdragter byder på kaffe
 //   7. Tøjhusgade: cyklister, der kører frem og tilbage i højre side af vejen, og tre parkerede cykler ved en husmur
 //   8. Bibliotekshaven: H.C. Andersen går en tur om bassinet med høj hat og stok og letter på hatten for Ida
@@ -400,6 +401,9 @@ export function episoder(H) {
   // sammen, en drikker kaffe af et krus, to har små skilte, en klapper, en vinker, og et barn sidder på sin fars skuldre.
   // De skifter vægt, trækker vejret (med lidt damp i kulden) og kigger rundt, hver i sin egen takt. Når Ida kommer tæt på,
   // kigger de på hende, nikker og vinker.
+  // I bannerstængerne hænger to stormlygter, der svinger og lyser varmt. Hun med det grønne tørklæde har en lille lodden
+  // hund med nissehue i snor. Den snuser i sneen og kigger sig omkring, og når Ida kommer, retter den sig op, logrer
+  // hurtigt og hopper lidt på stedet.
   // Ved siden af dem står en kaffevogn med en kaffebeholder, en stak krus og en stribet baldakin. To frivillige i blå
   // flyverdragter passer den: en bag disken, der skænker op og rækker koppen frem, og en ved siden af vognen, der byder
   // Ida på kaffe, når hun kommer forbi.
@@ -423,6 +427,23 @@ export function episoder(H) {
     const klud = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 0.8, 12, 1), bm); klud.position.y = 1.03; klud.userData.fri = true; banner.add(klud);
     const kludPos = klud.geometry.attributes.position, kludX = Float32Array.from({ length: kludPos.count }, (_, i) => kludPos.getX(i));
     for (const s of [-1, 1]) { const st = stk(G.cyl, M.moerktTrae, banner, s * 2.02, 0.78, 0, 0.025, 1.56, 0.025, false); st.userData.fri = true; }
+    // to stormlygter hænger ud fra bannerstængerne og lyser varmt op i sneen. De svinger med banneret.
+    const glasMat = new THREE.MeshBasicMaterial({ color: '#ffcf8a', transparent: true, opacity: 0.8 }); glasMat.userData.sne = true;
+    const lygteFast = new THREE.Group(); banner.add(lygteFast);   // armene ud fra stængerne, lagt sammen til ét mesh
+    const lygter = [];
+    for (const s of [-1, 1]) {
+      stk(G.cyl, M.messing, lygteFast, s * 2.11, 1.5, 0, 0.013, 0.2, 0.013, false).rotation.z = Math.PI / 2;
+      stk(G.cyl, M.messing, lygteFast, s * 2.2, 1.47, 0, 0.011, 0.07, 0.011, false);
+      const l = new THREE.Group(); l.position.set(s * 2.2, 1.44, 0); banner.add(l); l.userData.sving = s;
+      stk(new THREE.TorusGeometry(0.038, 0.008, 4, 10), M.messing, l, 0, -0.025, 0, 1, 1, 1, false);   // hanken
+      stk(G.kegle, M.messing, l, 0, -0.115, 0, 0.082, 0.1, 0.082, false);                              // hatten
+      stk(G.cyl, M.messing, l, 0, -0.325, 0, 0.072, 0.03, 0.072, false);                               // bunden
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4;
+        stk(G.cyl, M.messing, l, Math.cos(a) * 0.052, -0.235, Math.sin(a) * 0.052, 0.008, 0.16, 0.008, false); }
+      const glas = new THREE.Mesh(G.cyl, glasMat); glas.position.set(0, -0.235, 0); glas.scale.set(0.05, 0.155, 0.05); glas.userData.fri = true; l.add(glas);
+      const flamme = new THREE.Sprite(glodMat('#ffb45a', 0.85)); flamme.position.set(0, -0.235, 0); flamme.scale.setScalar(0.45); l.add(flamme);
+      lygter.push({ l, flamme, s });
+    }
     // folkene. [x, z, drejning, rolle, udseende]
     const HV = '#f4f1ea';
     const folk = [
@@ -474,6 +495,50 @@ export function episoder(H) {
     for (const d of snak) d.partner = snak.find(o => o !== d);
     colCirc(...e.ver(0, 0.3), 2.6, 2.2);
     for (const s of [-1, 1]) colCirc(...e.ver(s * 3.2, 1.0), 0.5, 2.2);
+
+    // ------- hunden, som hun med det grønne tørklæde har i snor. Den snuser i sneen, logrer og retter sig op, når Ida kommer.
+    const sneFri = c => { const m = tm(c).clone(); m.userData.sne = true; return m; };   // hunden skal ikke sne til
+    const PELS = sneFri('#c9a97e'), PELSM = sneFri('#9a7a52'), SNUDE = sneFri('#2b2724'), HROD = sneFri('#b3262a'), HHVID = sneFri('#f1f0ec');
+    const hund = new THREE.Group(); hund.position.set(-0.15, 0, 1.78); hund.rotation.y = 0.3; g.add(hund);
+    const krop = new THREE.Group(); krop.position.set(0, 0.4, -0.14); hund.add(krop);
+    stk(G.kugle, PELS, krop, 0, 0, 0.13, 0.135, 0.145, 0.25, false);                 // kroppen
+    stk(G.kugle, PELS, krop, 0, 0.01, 0.3, 0.14, 0.145, 0.13, false);                // brystet
+    stk(G.kugle, PELSM, krop, 0, 0.005, -0.04, 0.142, 0.15, 0.13, false);            // bagparten
+    stk(G.cyl, PELS, krop, 0, 0.1, 0.37, 0.068, 0.17, 0.068, false).rotation.x = -0.5;   // halsen
+    for (const sd of [-1, 1]) for (const [lz, l1, l2] of [[0.3, 0.22, 0.14], [-0.02, 0.2, 0.16]]) {   // de fire ben
+      stk(G.cyl, PELS, krop, sd * 0.088, -0.13, lz, 0.036, l1, 0.036, false);
+      stk(G.cyl, PELS, krop, sd * 0.088, -0.29, lz + 0.012, 0.029, l2, 0.029, false);
+      stk(G.kugle, PELSM, krop, sd * 0.088, -0.375, lz + 0.03, 0.046, 0.034, 0.056, false);
+      void l2;
+    }
+    stk(new THREE.TorusGeometry(0.102, 0.032, 5, 14), HROD, krop, 0, 0.085, 0.345, 1, 1, 1, false).rotation.x = 1.0;   // halstørklædet
+    stk(G.kugle, HROD, krop, 0.075, 0.015, 0.4, 0.045, 0.085, 0.035, false).rotation.z = 0.35;   // den ene ende hænger ned
+    const hale = new THREE.Group(); hale.position.set(0, 0.08, -0.14); krop.add(hale);
+    stk(G.cyl, PELS, hale, 0, 0.09, -0.03, 0.029, 0.2, 0.029, false).rotation.x = 0.35;
+    stk(G.kugle, PELS, hale, 0, 0.185, -0.065, 0.05, 0.062, 0.05, false);
+    const hoved = new THREE.Group(); hoved.position.set(0, 0.2, 0.45); krop.add(hoved);
+    stk(G.kugle, PELS, hoved, 0, 0, 0, 0.1, 0.1, 0.105, false);                      // hovedet
+    stk(G.kugle, PELS, hoved, 0, -0.03, 0.1, 0.06, 0.055, 0.075, false);             // snuden
+    stk(G.kugle, PELS, hoved, 0, -0.085, 0.065, 0.045, 0.05, 0.05, false);           // skægget
+    stk(G.lilleKugle, SNUDE, hoved, 0, -0.012, 0.168, 0.032, 0.027, 0.024, false);   // næsen
+    for (const sd of [-1, 1]) {
+      stk(G.lilleKugle, SNUDE, hoved, sd * 0.05, 0.035, 0.078, 0.018, 0.018, 0.018, false);
+      stk(G.kugle, PELSM, hoved, sd * 0.048, 0.095, 0.058, 0.032, 0.018, 0.026, false);        // busket bryn
+      stk(G.kugle, PELSM, hoved, sd * 0.097, -0.035, 0.012, 0.045, 0.1, 0.032, false).rotation.z = sd * 0.26;    // de lange flagrende ører
+    }
+    stk(G.kegle, HROD, hoved, 0, 0.155, -0.02, 0.093, 0.22, 0.093, false).rotation.x = -0.26;   // en lille nissehue
+    stk(new THREE.TorusGeometry(0.092, 0.026, 5, 12), HHVID, hoved, 0, 0.078, -0.002, 1, 1, 1, false).rotation.x = Math.PI / 2 - 0.26;
+    stk(G.lilleKugle, HHVID, hoved, 0, 0.225, -0.085, 0.04, 0.04, 0.04, false);
+    // snoren fra hendes hånd ned til halsbåndet, i to led med et lille hæng
+    const snorMat = sneFri('#4a3323');
+    const snor = [0, 1].map(() => { const m = stk(G.cyl, snorMat, g, 0, -9, 0, 0.011, 1, 0.011, false); m.userData.fri = true; return m; });
+    const hA = new THREE.Vector3(), hB = new THREE.Vector3(), hM = new THREE.Vector3(), hD = new THREE.Vector3(), OPAD = new THREE.Vector3(0, 1, 0);
+    const saetSnor = (m, a, b) => {   // a og b i scenens egne koordinater
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      hD.copy(b).sub(a); const L = Math.max(0.001, hD.length());
+      m.scale.set(0.011, L, 0.011); m.quaternion.setFromUnitVectors(OPAD, hD.divideScalar(L));
+    };
+    const hd = { att: 0, snus: 0, snusMaal: 1, naeste: 0, kigY: 0, hop: 0, yaw: 0, pitch: 0 };
 
     // ------- kaffevognen ved siden af demonstrationen. Disken vender skråt ud mod pladsen, så man kan gå hen til den udefra.
     const KAFFESKILT = (() => {   // skiltet foran på vognen, tegnet på et lærred ligesom banneret
@@ -678,7 +743,7 @@ export function episoder(H) {
           lodret(f, 1, -drik * 1.1, 0);
         } else if (rolle === 'snak') {
           if (taler === 0) grib(f, 1, 0.2 + Math.sin(t * 2.3 + p) * 0.08, 1.22 + Math.sin(t * 3.1) * 0.07, 0.3); else lomme(d, 1, t);
-          lomme(d, 0, t);
+          grib(f, 0, -0.21, 0.93 + Math.sin(t * 0.8 + p) * 0.012 - hd.att * 0.03, 0.27 + hd.att * 0.05);   // venstre hånd holder hundesnoren
         } else if (rolle === 'vink' || barnet) {
           const vil = ((t * 0.08 + p / 6.3) % 1) < 0.25 || hilser;
           d.vink += ((vil ? 1 : 0) - d.vink) * (1 - Math.exp(-dt * 4));
@@ -699,6 +764,40 @@ export function episoder(H) {
           tw.y += kk * 0.06; putDamp(k++, tw, Math.sin(kk * Math.PI) * 0.22);
         }
       }
+      // lygterne svinger i stængerne og blafrer
+      for (const { l, flamme, s } of lygter) {
+        l.rotation.z = Math.sin(t * 1.15 + s) * 0.07 - banner.rotation.z;
+        l.rotation.x = Math.sin(t * 0.87 + s * 2) * 0.05 - banner.rotation.x;
+        flamme.material.opacity = 0.72 + Math.sin(t * 7.3 + s) * 0.1 + Math.sin(t * 13.1 + s * 3) * 0.06;
+      }
+      // hunden: snuser i sneen, kigger sig omkring og logrer. Når Ida kommer, retter den sig op og logrer hurtigt.
+      hd.att += ((naer ? 1 : 0) - hd.att) * (1 - Math.exp(-dt * 2.2));
+      hd.naeste -= dt;
+      if (hd.naeste <= 0) { hd.naeste = 2.5 + Math.random() * 4; hd.snusMaal = Math.random() < 0.55 ? 1 : 0; hd.kigY = (Math.random() - 0.5) * 1.3; }
+      hd.snus += (hd.snusMaal * (1 - hd.att) - hd.snus) * (1 - Math.exp(-dt * 2.4));
+      hund.updateMatrixWorld(true);
+      tw.copy(ida); hund.worldToLocal(tw);
+      const dYaw = Math.atan2(tw.x, tw.z - 0.3), dPitch = -Math.atan2(tw.y - 0.62, Math.max(0.3, Math.hypot(tw.x, tw.z - 0.3)));
+      let maalY = hd.kigY + Math.sin(t * 0.7) * 0.1, maalP = lerp(-0.02, 0.72, hd.snus) + Math.sin(t * 2.6) * 0.05 * hd.snus;
+      if (hd.att > 0.02 && Math.abs(dYaw) < 1.5) { maalY = lerp(maalY, dYaw, hd.att); maalP = lerp(maalP, dPitch, hd.att); }
+      hd.yaw += (klem(maalY, 1.1) - hd.yaw) * (1 - Math.exp(-dt * 5));
+      hd.pitch += (klem(maalP, 0.85) - hd.pitch) * (1 - Math.exp(-dt * 5));
+      hoved.rotation.set(hd.pitch, hd.yaw, Math.sin(t * 0.9) * 0.07 + hd.snus * Math.sin(t * 3.1) * 0.08);
+      krop.rotation.x = 0.1 * hd.snus + Math.sin(t * 1.5) * 0.012;
+      krop.rotation.y = hd.yaw * 0.25;
+      const ivrig = hd.att * (hilsT < 7 ? 1 : 0.45);
+      hale.rotation.y = Math.sin(t * (5 + 11 * ivrig + 2 * hd.snus)) * (0.28 + 0.45 * ivrig);
+      hale.rotation.x = -0.25 * ivrig;
+      hund.position.y = Math.max(0, Math.sin(t * 5.5)) ** 4 * 0.075 * ivrig;
+      hund.rotation.y = 0.3 + hd.yaw * 0.35 * hd.att;
+      hund.updateMatrixWorld(true);
+      // snoren mellem hendes hånd og halsbåndet
+      const ejer = folk.find(d => d.rolle === 'snak');
+      ejer.f.g.updateMatrixWorld(true);
+      g.worldToLocal(ejer.f.g.localToWorld(hA.set(-0.21, 0.93, 0.27)));
+      g.worldToLocal(krop.localToWorld(hB.set(0, 0.14, 0.4)));
+      hM.copy(hA).add(hB).multiplyScalar(0.5); hM.y -= 0.2 - ivrig * 0.1;
+      saetSnor(snor[0], hA, hM); saetSnor(snor[1], hM, hB);
       // damp fra kruset
       const termo = folk.find(d => d.rolle === 'termo');
       for (let n = 0; n < 3; n++) {
