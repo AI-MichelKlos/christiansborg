@@ -9956,7 +9956,7 @@ const KALENDER = (() => {
       part(geo, m('#' + new THREE.Color(hud).lerp(new THREE.Color(roed), t).getHexString()), head, 0, 0, 0, 0);
     });
   }
-  function nisseFigur(n) {
+  function nisseFigur(n, aktivitet = false) {
     const hueF = n.hue || '#a8252b', pels = '#f4f1ea', hud = '#f0c9ab', pige = !!n.pige;
     return PERSONER.figur({ coat: n.toej || '#6f7780', trousers: n.bukser || nuance(n.toej || '#6f7780', -0.1), shoes: '#2a1d14', hair: pige ? (n.haar || '#c9a46a') : '#f1eee6', hairStyle: pige ? 'bob' : 'kort', bryn: pige ? nuance(n.haar || '#c9a46a', -0.15) : '#e4e0d6', skin: hud, scale: 0.6, ingenKrave: true,
       kvinde: pige, kinder: false,   // the girls get lashes and a softer face; the cheeks are painted below
@@ -10048,6 +10048,8 @@ const KALENDER = (() => {
           for (const sx of [-1, 1]) part(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 6), m(n.forklaede), g, sx * 0.1, 1.5, foran(1.5) - 0.01).rotation.z = sx * 0.35;
         }
       },
+      // Keep elbows separate from shoulders only for the eight animated hat hosts.
+      grupper: aktivitet ? f => [f.g, f.head, ...f.arms, ...f.elbows, ...f.hips, ...f.legs.map(l => l.knee)] : undefined,
       foer: n.kontor ? f => { f.elbows[0].rotation.x = -0.6; f.elbows[0].rotation.z = 0.15; f.arms[0].rotation.z = -0.12; } : undefined,   // a soft elbow on the waving arm
       arm: n.kontor ? [null, (sh, part, m, el) => {   // Hr. Kirk holds his protocol under the arm
         sh.rotation.set(0.08, 0, 0.2); el.rotation.set(-1.15, 0, -0.35);
@@ -10649,6 +10651,142 @@ const KALENDER = (() => {
   // and the garland come on, the bells ring and the fireworks start. The nisser then celebrate round the tree.
   let cer = null;   // the end at the tree: { t, var_ }
   const HUO = [], VAERTER = [];
+  // ---- individual activities of the eight hat hosts (no story, navigation or save changes)
+  function lavNisseAktivitet(THREE, toon, f, id, nummer) {
+    // Small props are attached once; no geometry is created in the frame loop.
+    const a = { id, f, t: 0, fase: nummer * .83, greet: 0, engaged: false, elapsed: 0, dx: 0, retning: 1,
+      props: [], seeds: [], base: f.arms.map((arm, i) => ({
+        x: arm.rotation.x, z: arm.rotation.z, ex: f.elbows[i].rotation.x, ez: f.elbows[i].rotation.z
+      })), headX: f.head.rotation.x, headZ: f.head.rotation.z };
+    const hand = (i, rotation = 0, greetHide = false) => {
+      const g = new THREE.Group();
+      g.position.set(0, -.30, .055); g.rotation.x = rotation;
+      f.elbows[i].add(g); a.props.push({ g, greetHide }); return g;
+    };
+    const mat = {};
+    const part = (g, geo, color, x, y, z, rx = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo, mat[color] || (mat[color] = toon(color)));
+      m.position.set(x, y, z); m.rotation.x = rx; m.rotation.z = rz;
+      g.add(m); return m;
+    };
+    const b = (g, w, h, d, c, x, y, z, rx = 0, rz = 0) =>
+      part(g, new THREE.BoxGeometry(w,h,d), c,x,y,z,rx,rz);
+    if (id === 'bog') {
+      // An open book with a green cover, two cream pages and a few printed lines.
+      const g = hand(1, .2);
+      for (const s of [-1, 1]) {
+        b(g,.15,.23,.022,'#315a40',s*.074,-.028,.012,0,s*.06);
+        b(g,.136,.212,.012,'#f3e7cb',s*.074,-.028,.030,0,s*.06);
+        for (let j=0;j<3;j++) b(g,.095,.006,.003,'#8e806a',s*.074,.027-j*.042,.038);
+      }
+      b(g,.013,.23,.027,'#b89545',0,-.028,.018);
+    } else if (id === 'kendelse') {
+      const g = hand(1,.15);
+      b(g,.18,.21,.035,'#f6efe0',0,-.04,.02,0,.15);
+      b(g,.14,.012,.038,'#d7c6a9',0,-.096,.021,0,.15);
+    } else if (id === 'hov') {
+      const g = hand(0,.15,true);
+      // A bunch of straw to offer the horses; the right hand keeps its existing pitchfork.
+      for(let i=0;i<6;i++) b(g,.016,.23+(i%3)*.035,.016,i%2?'#e7c56e':'#cfa44e', (i-2.5)*.021,-.08,(i%2)*.026,0,(i-2.5)*.12);
+      b(g,.12,.028,.05,'#98733e',0,-.07,.008);
+    } else if (id === 'plads') {
+      const g = hand(1,.45);
+      part(g,new THREE.SphereGeometry(.10,10,7),'#ab8050',0,-.08,.015).scale.set(.8,1.2,.65);
+      b(g,.085,.025,.06,'#d8c49d',0,.028,.015);
+      // Grains in a short arc, reused on each toss (no change to the city's pigeon AI).
+      const geo = new THREE.SphereGeometry(.028,6,5);
+      for(let i=0;i<6;i++) {
+        const m = part(f.root,geo,'#e1bf79',0,0,0);
+        m.visible=false; a.seeds.push(m);
+      }
+    } else if (id === 'taarn') {
+      const g = hand(1,1.0);
+      for(const s of [-1,1]) {
+        part(g,new THREE.CylinderGeometry(.046,.060,.18,10),'#39454a',s*.063,0,.02);
+        part(g,new THREE.CylinderGeometry(.053,.053,.025,10),'#b89451',s*.063,-.08,.02);
+        part(g,new THREE.CylinderGeometry(.040,.040,.008,10),'#688a98',s*.063,-.095,.02);
+      }
+      b(g,.09,.04,.055,'#465156',0,0,.02);
+    } else if (id === 'ting') {
+      const g = hand(1,.15);
+      b(g,.15,.23,.013,'#f3e8cd',0,-.035,.02);
+      for(let j=0;j<4;j++) b(g,.11,.006,.003,'#8e806a',0,.035-j*.042,.028);
+    }
+    return a;
+  }
+  function opdaterNisseAktivitet(a, dt, dist, stille = false) {
+    const {f, id, base} = a;
+    dt = Math.max(0,Math.min(dt,.05));
+    if (stille) { a.engaged=false; a.greet=0; a.dx=0; a.seeds.forEach(m=>m.visible=false); return; }
+    a.t += dt;
+    const was = a.engaged;
+    a.engaged = dist < (was ? 5.2 : 4.2);
+    if (a.engaged && !was) a.elapsed = 0;
+    if (a.engaged) a.elapsed += dt;
+    a.greet += ((a.engaged ? 1 : 0)-a.greet)*(1-Math.exp(-dt*5));
+    const idle=1-a.greet, t=a.t+a.fase, s=Math.sin(t*1.6), c=Math.sin(t*2.7), slow=Math.sin(t*.85);
+    const clip=x=>Math.max(0,Math.min(1,x));
+    const wave = a.engaged ? Math.sin(Math.PI*clip((a.elapsed-.10)/1.85)) : 0;
+    const w = Math.max(0,wave);
+    // Blend the activity into a neutral greeting, then wave once with the free left hand.
+    const pose=base.map(p=>({...p}));
+    let hx=0, hy=0, hz=0, lean=0;
+    const set=(i,x,z,ex,ez=0)=>{pose[i]={x,z,ex,ez};};
+    const cycle=(t%4+4)%4, toss=Math.max(0,Math.sin(cycle*Math.PI/2));
+    switch(id) {
+      case 'pind':
+        set(1,-.38+s*.08,.16,-1.46,.0); set(0,-.52+c*.14,-.12,-.78,.10);
+        hx=.20; hy=Math.sin(t*3)*.17; hz=.035*s; break;
+      case 'kendelse':
+        set(1,-.57+s*.24,.12,-.92+c*.16); set(0,-.50-s*.13,-.17,-.74);
+        hx=.17; lean=.06; hy=slow*.10; break;
+      case 'bro':
+        set(0,s*.26,-.10,-.22); set(1,-s*.26,.10,-.22);
+        hy=slow*.42; hx=.035; break;
+      case 'hov':
+        set(0,-.84+s*.24,-.12,-.43+c*.18); hx=.08+s*.04; lean=.08; break;
+      case 'bog':
+        set(1,-.62,.02,-1.25,-.16); set(0,-.50+c*.10,-.10,-.78);
+        hx=.24; hy=slow*.14; hz=s*.035; break;
+      case 'taarn':
+        {const look=.5+.5*slow;
+         set(1,-.80-look*.70,-.34,-.88-look*.25,-.05);
+         set(0,-.56-look*.48,.18,-.82); hy=s*.17; hx=-.055*look; } break;
+      case 'plads':
+        set(1,-.32,.15,-1.02); set(0,-.30-toss*.95,-.20-toss*.18,-.15-toss*.25);
+        hx=.20; hy=slow*.14; lean=.08; break;
+      case 'ting':
+        set(1,-.55,.10,-1.04); set(0,-.45-Math.max(0,c)*.80,-.22,-.48-s*.22);
+        hx=-.03+s*.08; hy=slow*.19; hz=s*.05; break;
+    }
+    const mix=(x,y,k)=>x+(y-x)*k;
+    for(let i=0;i<2;i++) {
+      const p=pose[i], q=base[i], arm=f.arms[i].rotation, el=f.elbows[i].rotation;
+      arm.x=mix(q.x,p.x,idle); arm.z=mix(q.z,p.z,idle);
+      el.x=mix(q.ex,p.ex,idle); el.z=mix(q.ez,p.ez,idle);
+    }
+    const arm=f.arms[0].rotation, el=f.elbows[0].rotation;
+    arm.x=mix(arm.x,-2.15,w*a.greet);
+    arm.z=mix(arm.z,-.37+.20*Math.sin(a.elapsed*15),w*a.greet);
+    el.x=mix(el.x,-.42,w*a.greet);
+    f.head.rotation.x=a.headX+hx*idle+Math.sin(t*1.4)*.025;
+    f.head.rotation.y=hy*idle; f.head.rotation.z=a.headZ+hz*idle;
+    f.g.rotation.x=lean*idle; f.g.rotation.z=Math.sin(t*1.25)*.022;
+    // Only the two bridge hosts pace, within a small radius of the original anchor.
+    const pace = id==='bro' ? .75 : id==='pind' ? .30 : 0;
+    const walk=t*.82;
+    a.dx=pace*Math.sin(walk)*idle; a.retning=Math.cos(walk)>=0?1:-1;
+    const stride=pace?Math.cos(walk)*Math.sin(t*7)*.30*idle:0;
+    f.g.position.y=Math.abs(stride)*.045+Math.abs(Math.sin(t*2.4))*.008;
+    f.legs.forEach((l,i)=>{l.hip.rotation.x=(i?-1:1)*stride;l.knee.rotation.x=Math.max(0,(i?1:-1)*stride)*.55;});
+    for(const p of a.props) p.g.visible=!(p.greetHide && a.greet>.35);
+    const u=(cycle-.55)/.85;
+    a.seeds.forEach((m,i)=>{
+      m.visible=u>0&&u<1&&idle>.7;
+      if(m.visible) m.position.set(-.15+(i-2.5)*.075*u,.76*(1-u)+.28*Math.sin(Math.PI*u),.22+u*(.65+i*.07));
+    });
+  }
+
   // extra nisser who stand in a room without holding a hat (K.salnisser), e.g. Nisse-Trine in the Folketing chamber
   const SALNISSER = [];
   if (HU) for (const [id, p] of Object.entries(K.salnisser || {})) {
@@ -10697,7 +10835,7 @@ const KALENDER = (() => {
     HUO.push(o);
     // the host: a nisse beside the hat who says hello and tells a short story from the place
     const ns = K.nisser[h.nisse]; if (!ns) continue;
-    const f = nisseFigur(ns), v = h.vaert || {}, rod = erInde ? inde : gruppe; rod.add(f.root); f.root.visible = false;
+    const f = nisseFigur(ns, true), v = h.vaert || {}, rod = erInde ? inde : gruppe; rod.add(f.root); f.root.visible = false;
     let vx, vz, vy, face;
     if (taarn) { [vx, vz] = taarnPunkt(h.taarn.f, 1.9, 0.5); vy = T_.FLOOR; face = h.taarn.f + Math.PI; }   // beside the hat, in the same view
     else { vx = v.x; vz = v.z; face = (v.face || 0) * Math.PI / 180; vy = erUde ? groundAt(vx, vz, 30) : (v.gulv ? I.floor : 0); }
@@ -10708,7 +10846,7 @@ const KALENDER = (() => {
       bg.position.set(vx, vy, vz); bg.rotation.y = face; rod.add(bg); vy += hb;
       if (erInde) I.obstacles.push([vx - 0.55, vx + 0.55, vz - 0.55, vz + 0.55]);
     }
-    VAERTER.push({ h, o, ns, f, x: vx, y: vy, z: vz, face, yaw: face });
+    VAERTER.push({ h, o, ns, f, x: vx, y: vy, z: vz, face, yaw: face, aktiv: lavNisseAktivitet(THREE, toon, f, h.nisse, VAERTER.length) });
   }
   const huePaaSted = o => o.ude ? !I.on && !T_.on : o.inde ? I.on && I.place === o.h.inde.place : T_.on;
   const naesteHue = () => HUER.find(h => !S.huer.includes(h.id)) || null;
@@ -10951,11 +11089,27 @@ const KALENDER = (() => {
     for (const v of VAERTER) {
       const o = v.o, f = v.f, efter = !!S.traeSet;   // after the end they have all gone to the tree
       const her = !efter && huePaaSted(o) && (o.inde || o.taarn || Math.hypot(P.pos.x - v.x, P.pos.z - v.z) < 90);
-      f.root.visible = her; if (!her) continue;
-      f.root.position.set(v.x, v.y, v.z);
-      const lx = o.inde ? P.pos.x - I.x : P.pos.x, dist = o.taarn ? (Math.abs(angDiff(v.face + Math.PI, P.face)) < 0.7 ? 1 : 99) : Math.hypot(lx - v.x, P.pos.z - v.z);
-      const want = o.taarn ? v.face : dist < 7 ? Math.atan2(lx - v.x, P.pos.z - v.z) : v.face;
-      if (!paused) { v.yaw += angDiff(want, v.yaw) * (1 - Math.exp(-dt * 2)); f.root.rotation.y = v.yaw; if (typeof animatePresence === 'function') animatePresence(f, dt, dist < 4); nisseLiv(f, dist); }
+      const a = v.aktiv;
+      f.root.visible = her;
+      if (!her) { a.engaged = false; a.greet = 0; a.elapsed = 0; a.dx = 0; continue; }
+      const lx = o.inde ? P.pos.x - I.x : P.pos.x;
+      const afstand = () => o.taarn ? (Math.abs(angDiff(v.face + Math.PI, P.face)) < 0.7 ? 1 : 99) : Math.hypot(lx - v.x - a.dx, P.pos.z - v.z);
+      let dist = afstand();
+      if (!paused) {
+        if (!reduceMotion) animatePresence(f, dt, dist < 4);
+        opdaterNisseAktivitet(a, dt, dist, reduceMotion);
+        dist = afstand();
+        let idleFace = v.face;
+        if (!reduceMotion) {
+          if (a.id === 'bro' || a.id === 'pind') idleFace = a.retning * Math.PI / 2;
+          else if (a.id === 'hov') idleFace = Math.atan2(295.1-v.x,9-v.z);
+          else if (a.id === 'kendelse') idleFace = Math.atan2(640.4-v.x,-v.z);
+          else if (o.taarn && !a.engaged) idleFace = v.face + Math.PI;
+        }
+        const want = o.taarn ? idleFace : dist < 7 ? Math.atan2(lx-v.x-a.dx,P.pos.z-v.z) : idleFace;
+        v.yaw += angDiff(want, v.yaw) * (1-Math.exp(-dt*3)); f.root.rotation.y = v.yaw;
+      }
+      f.root.position.set(v.x + a.dx, v.y, v.z);
       if (!paused && !cer && dist < (o.ude ? 3.3 : 2.8)) offerAction({ id: 'hu-hej', label: `Sig hej til ${v.ns.kort || v.ns.navn}`, prio: 9, run: () => hils(v.h) });
     }
     salnisserFrame(dt);
