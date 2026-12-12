@@ -7782,8 +7782,30 @@ const INTERIOR = (() => {
     sign('Vandrehallen',3.6,.5,0,7.3,6.9,Math.PI);
     sign('Landstingssalen  ←',3,.4,-2.1,6.7,4.8,Math.PI);
     sign('→  Folketingssalen',3,.4,2.1,6.7,4.8,Math.PI);
-    const light=new THREE.HemisphereLight('#fff5dd','#a18d72',2.2);g.add(light);
+    const light=new THREE.HemisphereLight('#ffeccd','#8d7558',1.55);g.add(light);   // lavere og varmere end før, så lamperne kan ses
+    taendLamperne(g);
     bakeGroup(g);
+  }
+  // Pærer, kroner og levende lys indenfor er bare små lysende kugler uden skær. Her bliver de fundet, samlet i klynger
+  // og givet hver sin varme sprite, så lamperne rent faktisk lyser rummene op. Det koster ingen rigtige lyskilder.
+  function taendLamperne(root) {
+    const pos=[],v=new THREE.Vector3();root.updateMatrixWorld(true);
+    root.traverse(o=>{const m=o.isMesh&&o.material;if(!m||!m.isMeshBasicMaterial||m.map||!m.color)return;
+      const c=m.color;if(!(c.r>.95&&c.g>.84&&c.b>.58&&c.b<c.g-.02))return;   // kun de varme, lysende materialer
+      pos.push(v.setFromMatrixPosition(o.matrixWorld).clone());});
+    // klyngerne findes ved at tage det punkt med flest naboer, samle alt inden for 2,8 m om det og gentage
+    const R2=7.8,rest=pos.slice(),kl=[];
+    while(rest.length){
+      let bi=0,bn=-1;
+      for(let i=0;i<rest.length;i++){let n=0;for(const q of rest)if(rest[i].distanceToSquared(q)<R2)n++;if(n>bn){bn=n;bi=i;}}
+      const c=rest[bi],tag=rest.filter(q=>c.distanceToSquared(q)<R2),mid=new THREE.Vector3();
+      for(const q of tag)mid.add(q);mid.multiplyScalar(1/tag.length);
+      kl.push({c:mid,n:tag.length});
+      for(let i=rest.length-1;i>=0;i--)if(c.distanceToSquared(rest[i])<R2)rest.splice(i,1);
+    }
+    for(const k of kl){
+      const s=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:'#ffcf8a',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:Math.min(.38,.17+k.n*.016)}));
+      s.position.copy(root.worldToLocal(k.c));s.scale.setScalar(Math.min(3.6,.85+Math.sqrt(k.n)*.58));root.add(s);}
   }
   function roomAt(x,z) {
     if(x>40.4&&x<78&&Math.abs(z)<18)return 'folkesal';
