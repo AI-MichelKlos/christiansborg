@@ -7370,6 +7370,7 @@ const INTERIOR = (() => {
     for(const z of [-15,-3,9]){b(.045,1,.045,iron,300,4.2,z);mesh(new THREE.CylinderGeometry(.3,.38,.22,12),iron,300,4.05,z,{parent:g});mesh(new THREE.CircleGeometry(.3,16),glow,300,3.93,z,{parent:g,rx:Math.PI/2});}
     function horse(x,z,ry){
       const h=buildHorse('#e9e6dc','#cfcabd',{nose:'#cbbcb1'});h.g.position.set(x,0,z);h.g.rotation.y=ry;h.g.userData.keep=true;g.add(h.g);
+      if (KALDATA?.spil === 'huer' && x === 304.9 && z === 9) I.hueHest = h;
     }
     for(const [x,z,ry]of[[295.1,-9,Math.PI/2],[295.1,9,Math.PI/2],[304.9,-3,-Math.PI/2],[304.9,9,-Math.PI/2]])horse(x,z,ry);
     // Small tack alcove by the entrance with blank hooks and leather loops.
@@ -10817,6 +10818,25 @@ const KALENDER = (() => {
     if (h.striber) for (const [y, r] of [[0.15, 0.175], [0.28, 0.115]]) { const b = new THREE.Mesh(new THREE.TorusGeometry(r, 0.024, 6, 20), hueMat(h.striber)); b.rotation.x = Math.PI / 2; b.position.y = y; ind.add(b); }
     g.scale.setScalar(st); return { g, ind, tip };
   }
+  // Two special hats: bounded wind on Marmorbroen and a hat on the moving horse's head.
+  function vindHuePunkt(F,x0,z0,t,styrke){
+    if(!F)return {x:x0,z:z0,s:0,w:0,lift:1.15,lean:0};
+    const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+    const dx=x0-F.cx,dz=z0-F.cz;
+    const s0=clamp(dx*F.ux+dz*F.uz,-F.L/2+2,F.L/2-2);
+    const w0=clamp(dx*F.vx+dz*F.vz,-F.W/2+1.7,F.W/2-1.7);
+    const gust=(.5-.5*Math.cos(t*1.15))*styrke;
+    const s=clamp(s0+Math.sin(t*.9)*1.8*styrke,-F.L/2+2,F.L/2-2);
+    const w=Math.sign(w0)*Math.max(0,Math.abs(w0)-1.45*gust);
+    return {x:F.cx+s*F.ux+w*F.vx,z:F.cz+s*F.uz+w*F.vz,s,w,lift:1.15+.55*gust,lean:Math.sin(t*2)*.32*styrke};
+  }
+  function vindHueStyrke(d){return Math.max(0,Math.min(1,(d-3.5)/5));}
+  function hestHueBevaegelse(t,naer,stille){
+    const a=stille?0:naer?.35:1;
+    return {neckX:a*(.055+.065*Math.sin(t*1.6)),neckY:a*.14*Math.sin(t*.9),headX:a*.065*Math.sin(t*1.9+.7),headY:a*.11*Math.sin(t*.75),tailZ:a*.18*Math.sin(t*2.1)};
+  }
+  function hestHueNaer(x,z,o,adgang){return Math.hypot(x-o.x,z-o.z)<o.r||!!(adgang&&Math.hypot(x-adgang[0],z-adgang[1])<1.45);}
+  const HUE_H_POS = new THREE.Vector3();
   const T_ = TOWER;
   const taarnPunkt = (f, ud = 0.95, sid = 0) => { const [gx, gz] = T_.gallery(f); return [gx + Math.sin(f) * ud + Math.cos(f) * sid, gz + Math.cos(f) * ud - Math.sin(f) * sid]; };   // sid: to the left of the view
   if (HU) for (const h of HUER) {
@@ -10827,6 +10847,13 @@ const KALENDER = (() => {
     if (erUde) { o.x = h.ude.x; o.z = h.ude.z; o.y = h.ude.abs ? h.ude.y : groundAt(o.x, o.z, 30) + h.ude.y; o.r = h.ude.r || 3.4; gruppe.add(o.g); }
     else if (erInde) { o.x = h.inde.x; o.z = h.inde.z; o.y = (h.inde.gulv ? I.floor : 0) + h.inde.y; o.r = h.inde.r || (h.inde.place === 'stables' ? 3.4 : 2.6); inde.add(o.g); }
     else { [o.x, o.z] = taarnPunkt(h.taarn.f, 1.55, -0.1); o.y = T_.FLOOR + 1.49; gruppe.add(o.g); }   // on the top rail, a few metres in front of her
+    if (h.ude?.vind) {
+      const F = ARCHES.find(F => { const dx=o.x-F.cx, dz=o.z-F.cz; return Math.abs(dx*F.ux+dz*F.uz)<F.L/2 && Math.abs(dx*F.vx+dz*F.vz)<F.W/2+.4; });
+      const p=vindHuePunkt(F,o.x,o.z,0,0);
+      o.vind={F,x0:o.x,z0:o.z,ankerX:p.x,ankerZ:p.z,t:0,styrke:0};
+      o.x=p.x; o.z=p.z; o.y=groundAt(p.x,p.z,30)+p.lift;
+    }
+    if (h.inde?.hest) { o.hest=true; o.glod.scale.setScalar(1.7); }
     o.g.position.set(o.x, o.y, o.z); if (erInde && h.inde.rot != null) o.g.rotation.y = h.inde.rot * Math.PI / 180;
     if (erUde) {   // a soft column of light over the next hat
       const straale = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 1.1, 16, 14, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe6a8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
@@ -11059,11 +11086,36 @@ const KALENDER = (() => {
     kort_.hidden = false; paused = true; keys.clear(); if (typeof resetTouch === 'function') resetTouch(); P.vel.set(0, 0, 0); kort_.querySelector('button').focus();
   }
   const vink = { id: null, best: Infinity, t0: 0 }, HUE_V = new THREE.Vector3();
+  let hueHestTid=0;
   function huerFrame(dt) {
     const ude_ = !I.on && !T_.on, n = S.huer.length;
+    const hest=I.on && I.place==='stables'?I.hueHest:null;
+    if(hest&&!paused){
+      hueHestTid+=Math.max(0,Math.min(dt,.05));
+      const p=hestHueBevaegelse(hueHestTid,Math.hypot(P.pos.x-I.x-303.7,P.pos.z-9)<4.5,reduceMotion);
+      hest.neck.rotation.x=p.neckX; hest.neck.rotation.y=p.neckY;
+      hest.head.rotation.x=p.headX; hest.head.rotation.y=p.headY; hest.tail.rotation.z=p.tailZ;
+    }
     for (const o of HUO) {
-      const fundet = S.huer.includes(o.h.id);
-      if (o.straale) { const vis = !fundet && huePaaSted(o) && naesteHue() === o.h; o.straale.visible = vis; if (vis) o.straale.material.opacity = 0.16 + 0.06 * Math.sin(tid * 2); }
+      const fundet = S.huer.includes(o.h.id), her=huePaaSted(o);
+      if (!fundet && !o.tagT && her && !paused) {
+        if(o.vind){
+          const v=o.vind,d=Math.hypot(P.pos.x-v.ankerX,P.pos.z-v.ankerZ);
+          v.t+=Math.max(0,Math.min(dt,.05));
+          const maal=reduceMotion?0:vindHueStyrke(d);
+          v.styrke+=(maal-v.styrke)*Math.min(1,dt*4);
+          const p=vindHuePunkt(v.F,v.x0,v.z0,v.t,v.styrke);
+          o.x=p.x;o.z=p.z;o.y=groundAt(p.x,p.z,30)+p.lift;
+          o.g.position.set(o.x,o.y,o.z);o.g.rotation.z=p.lean;
+          o.straale.position.set(o.x,o.y+8.5,o.z);
+        } else if(o.hest&&hest){
+          HUE_H_POS.set(0,.12,.02);
+          inde.worldToLocal(hest.head.localToWorld(HUE_H_POS));
+          o.g.position.copy(HUE_H_POS);o.x=HUE_H_POS.x;o.y=HUE_H_POS.y;o.z=HUE_H_POS.z;
+          hest.head.getWorldQuaternion(o.g.quaternion);
+        }
+      }
+      if (o.straale) { const vis = !fundet && her && naesteHue() === o.h; o.straale.visible = vis; if (vis) o.straale.material.opacity = 0.16 + 0.06 * Math.sin(tid * 2); }
       if (fundet && !o.tagT) { o.g.visible = false; continue; }
       if (o.tagT) {   // taken: it jumps up, spins and shrinks away
         o.tagT += dt; const k = o.tagT / 0.7; o.g.visible = k < 1 && huePaaSted(o);
@@ -11071,16 +11123,19 @@ const KALENDER = (() => {
         if (k >= 1) o.tagT = 0;
         continue;
       }
-      const her = huePaaSted(o); o.g.visible = her && (o.inde || o.taarn || Math.hypot(P.pos.x - o.x, P.pos.z - o.z) < 260);
-      if (!o.g.visible) continue;
+      o.g.visible = her && (o.inde || o.taarn || Math.hypot(P.pos.x - o.x, P.pos.z - o.z) < 260);
+      if (!o.g.visible) { if(o.vind||o.hest)o.naerT=0; continue; }
       const naeste = naesteHue() === o.h;
-      o.ind.rotation.y += dt * 0.7; o.g.position.y = o.y + Math.sin(tid * 2 + o.x) * 0.04 * o.st; o.tip.rotation.x = Math.sin(tid * 1.6 + o.z) * 0.15;
+      if(o.hest){o.ind.rotation.y=0;o.tip.rotation.x=reduceMotion?0:Math.sin(hueHestTid*1.7)*.09;}
+      else if(o.vind){o.ind.rotation.y=Math.sin(o.vind.t*.75)*.5*o.vind.styrke;o.tip.rotation.x=Math.sin(o.vind.t*2.8)*.22*o.vind.styrke;}
+      else { o.ind.rotation.y += dt * 0.7; o.g.position.y = o.y + Math.sin(tid * 2 + o.x) * 0.04 * o.st; o.tip.rotation.x = Math.sin(tid * 1.6 + o.z) * 0.15; }
       o.glod.material.opacity = (naeste ? 0.55 : 0.38) + 0.2 * Math.sin(tid * 2.4 + o.x);
       if (paused || cer || !started) continue;
       let naer = false;
       if (o.taarn) {   // up in the tower she slides along the gallery as she turns, so the hat is only taken once it is actually on the screen, near the middle
         if (!T_.busy) { HUE_V.set(o.x, o.y + 0.15 * o.st, o.z).project(camera); naer = HUE_V.z < 1 && Math.abs(HUE_V.x) < 0.6 && Math.abs(HUE_V.y) < 0.85; }
       }
+      else if(o.hest) naer=hestHueNaer(P.pos.x-I.x,P.pos.z,o,o.h.inde.adgang);
       else if (o.inde) naer = Math.hypot(P.pos.x - I.x - o.x, P.pos.z - o.z) < o.r;
       else naer = Math.hypot(P.pos.x - o.x, P.pos.z - o.z) < o.r;
       if (naer) { o.naerT = (o.naerT || 0) + dt; if (o.naerT > (o.taarn ? 0.9 : 0.05)) tagHue(o); } else o.naerT = 0;
@@ -11159,14 +11214,14 @@ const KALENDER = (() => {
     else {
       id = h.id; hvad = `Find hue ${S.huer.length + 1} af ${NH}`; hvor = h.hvor; kort_ = h.sted;
       if (h.inde && I.on && I.place === h.inde.place) {
-        const lx = P.pos.x - I.x, lz = P.pos.z; let til = [h.inde.x, h.inde.z];
+        const lx=P.pos.x-I.x,lz=P.pos.z,adgang=h.inde.adgang||[h.inde.x,h.inde.z];let til=adgang;
         for (const w of h.inde.vej || []) if (w.naar(lx, lz)) { til = w.til; break; }
-        lokal = { til, d: Math.hypot(h.inde.x - lx, h.inde.z - lz), lx, lz }; hvor = 'Huen er herinde. ' + (h.inde.place === 'folketing' ? 'Den ligger i Folketingssalen.' : 'Kig dig omkring.');
+        lokal = { til, d: Math.hypot(adgang[0]-lx,adgang[1]-lz), lx, lz }; hvor = 'Huen er herinde. ' + (h.inde.place === 'folketing' ? 'Den ligger i Folketingssalen.' : 'Kig dig omkring.');
       }
       else if (h.taarn && T_.on) { const d = angDiff(h.taarn.f, P.face); hvor = 'Drej rundt, til du ser huen på rækværket.'; if (Math.abs(d) > 0.3) pil = d; }
       else if (h.taarn && I.on && I.place.startsWith('tower')) hvor = 'Tag elevatoren op til Udsigten.';
       else if (I.on || T_.on) hvor = (T_.on ? 'Kør ned igen. ' : 'Gå ud igen. ') + h.hvor;
-      else maalP = h.ude ? [h.ude.x, h.ude.z] : h.taarn ? [T_.door[0] + T_.OUT[0] * 3, T_.door[1] + T_.OUT[1] * 3] : h.indgang === 'folketing' ? FT.at(0, 3) : (d => d ? [d.x + d.nx * 3, d.z + d.nz * 3] : null)(MINISTRY_DOORS[h.indgang]);
+      else maalP = h.ude ? (()=>{const v=HUO.find(o=>o.h===h)?.vind;return v?[v.ankerX,v.ankerZ]:[h.ude.x,h.ude.z];})() : h.taarn ? [T_.door[0] + T_.OUT[0] * 3, T_.door[1] + T_.OUT[1] * 3] : h.indgang === 'folketing' ? FT.at(0, 3) : (d => d ? [d.x + d.nx * 3, d.z + d.nz * 3] : null)(MINISTRY_DOORS[h.indgang]);
     }
     // stuck? the distance has not shrunk by 3 m in 30 seconds (counted again when she goes in or out)
     const key = id + (I.on ? I.place : T_.on ? 'T' : 'ude');
@@ -11180,11 +11235,11 @@ const KALENDER = (() => {
     if (maalP && vis) {
       const lige = Math.hypot(maalP[0] - P.pos.x, maalP[1] - P.pos.z), aim = v ? v.sigte : maalP;
       if (lige > 5) pil = Math.atan2(aim[0] - P.pos.x, aim[1] - P.pos.z) - (cam.yaw + Math.PI);
-      hvor = lige <= 5 ? `${kort_ || ''} · Lige her`.replace(/^ · /, '') : `${kort_ ? kort_ + ' · ' : ''}Følg pilen · ${Math.round((afst ?? lige) / 5) * 5} m`;
+      hvor = lige <= 5 ? (h?.ude?.vind ? 'Marmorbroen · Huen blæser her' : `${kort_ || ''} · Lige her`.replace(/^ · /, '')) : `${kort_ ? kort_ + ' · ' : ''}Følg pilen · ${Math.round((afst ?? lige) / 5) * 5} m`;
     } else if (lokal && vis) {
       const dx = lokal.til[0] - lokal.lx, dz = lokal.til[1] - lokal.lz;
       if (Math.hypot(dx, dz) > 1.5) pil = Math.atan2(dx, dz) - (cam.yaw + Math.PI);
-      hvor = `Følg pilen · ${Math.max(1, Math.round(lokal.d))} m`;
+      hvor = h?.inde?.hest&&lokal.d<=3 ? 'Se huen på den hvide hest' : `Følg pilen · ${Math.max(1, Math.round(lokal.d))} m`;
     }
     M_.punkt = vis && maalP ? maalP : null;
     if ($('maalHvad').textContent !== hvad) { $('maalHvad').textContent = hvad; card.classList.remove('ny'); void card.offsetWidth; card.classList.add('ny'); }

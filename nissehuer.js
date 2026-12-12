@@ -81,8 +81,8 @@ export const KALENDER = {
     },
     {
       id: "marmorbro", navn: "Huen på Marmorbroen", sted: "Marmorbroen",
-      hvor: "Marmorbroen over Frederiksholms Kanal, for enden af Ridebanen.",
-      ude: { x: -206.4, z: 127.2, y: 1.15 },   // på balustraden midt på broen (y over broens dæk)
+      hvor: "Marmorbroen over Frederiksholms Kanal. Huen blæser lidt rundt midt på broen.",
+      ude: { x: -206.4, z: 127.2, y: 1.15, vind: true },   // afgrænset bevægelse på broen
       farve: "#2f5fa8", kant: "#f4f1ea",
       nisse: "bro", vaert: { x: -204.9, z: 129.6, face: 160 },
       historie: [
@@ -93,9 +93,9 @@ export const KALENDER = {
     },
     {
       id: "stald", navn: "Huen i stalden", sted: "De Kongelige Stalde",
-      hvor: "De Kongelige Stalde ved Ridebanen. Gå ind ad den åbne staldport.",
+      hvor: "De Kongelige Stalde ved Ridebanen. Huen sidder på en hvid hest til højre i staldgangen.",
       indgang: "stables",
-      inde: { place: "stables", x: 304.6, z: 12, y: 1.43, rot: 90, r: 5.2 },   // på skillevæggen til en bås, lige ved den hvide hest
+      inde: { place: "stables", x: 303.7, z: 9, y: 2.22, stor: 0.5, r: 3.8, hest: true, adgang: [301, 9] },   // på hestens hoved, med adgang fra staldgangen
       farve: "#b3262a", kant: "#f4f1ea", striber: "#2b2f36",
       nisse: "hov", vaert: { x: 297.6, z: 14.6, face: 90, balle: true },
       historie: [
