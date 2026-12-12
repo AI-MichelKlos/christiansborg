@@ -1066,7 +1066,7 @@ const WINMAT = {};
 for (const k of WINKINDS) {
   const map = ctex(64, 96, (g, w, h) => drawWin(g, w, h, k, false), { wrap: false });
   const mask = ctex(64, 96, (g, w, h) => drawWin(g, w, h, k, true), { wrap: false, srgb: false });
-  const lit = toon('#ffffff', { map, alphaTest: 0.5, emissiveMap: mask, emissive: '#ffcf7a', emissiveIntensity: 0 });
+  const lit = toon('#ffffff', { map, alphaTest: 0.5, emissiveMap: mask, emissive: KALDATA?.spil === 'huer' ? '#ffd28c' : '#ffcf7a', emissiveIntensity: 0 });
   WINMAT[k] = { dark: toon('#ffffff', { map, alphaTest: 0.5 }), lit };
   nightMats.push(lit);
 }
@@ -4550,8 +4550,9 @@ function applyEvening() {
   cloudMat.color.lerpColors(DAY.cloud, EVE.cloud, ev); cloudMat.emissive.copy(cloudMat.color);
   sunSprite.material.color.lerpColors(DAY.sunC, EVE.sunC, ev);
   for (const m of nightMats) m.emissiveIntensity = ev * 1.05;
+  if (KALDATA?.spil === 'huer') for (const w of Object.values(WINMAT)) w.lit.emissiveIntensity = ev * 1.38;
   M.bulb.color.lerpColors(BULB_DAY, BULB_EVE, ev);
-  if (GLOW_MAT) GLOW_MAT.opacity = ev * 0.9; for (const s of glows) s.visible = ev > 0.01;
+  if (GLOW_MAT) GLOW_MAT.opacity = ev * (KALDATA?.spil === 'huer' ? 1 : 0.9); for (const s of glows) s.visible = ev > 0.01;
 }
 
 // ======================================================================== PLAYER (kid)
@@ -4663,6 +4664,14 @@ const kid = buildKid(); dyn.add(kid.root);
 
 // ---------------- windows → instanced meshes
 const winPlane = new THREE.PlaneGeometry(1, 1);
+// More warm windows on central Slotsholmen, without adding meshes or changing other game editions.
+if(KALDATA?.spil === 'huer')for(const [k,v] of Object.entries(WIN)){
+  if(k.startsWith('door'))continue;
+  const dark=[];
+  v.dark.forEach((m,i)=>{const [x,y,z]=m.elements.slice(12,15);
+    if(x>=-225&&x<=175&&z>=-225&&z<=210&&y<20&&i%5===1)v.lit.push(m);else dark.push(m);
+  });v.dark=dark;
+}
 for (const k in WIN) {
   for (const which of ['lit', 'dark']) {
     const arr = WIN[k][which]; if (!arr.length) continue;
@@ -10486,6 +10495,180 @@ const KALENDER = (() => {
     };
     m.needsUpdate = true;
   }
+  function julSporFrem(s,x,z,aktiv){
+    if(!aktiv){s.last=null;s.carry=0;return false;}
+    if(!s.last){s.last=[x,z];return false;}
+    const d=Math.hypot(x-s.last[0],z-s.last[1]);s.last[0]=x;s.last[1]=z;
+    if(d>1.8){s.carry=0;return false;}
+    s.carry+=d;if(s.carry<.62)return false;
+    s.carry%=.62;s.side=-s.side;return true;
+  }
+  function julRefleksPunkt(x,z,erVand){
+    for(const d of [2.4,3.8,5.5,7.5,10,12]){
+      for(let i=0;i<16;i++){
+        const a=i*Math.PI/8,ux=Math.sin(a),uz=Math.cos(a),vx=uz,vz=-ux;
+        const cx=x+ux*d,cz=z+uz*d;
+        // Entire reflection stays on water, not on the bridge or quay.
+        let ok=erVand(cx,cz);
+        for(const s of [-1,1])for(const w of [-1,1])if(!erVand(cx+s*1.65*ux+w*.48*vx,cz+s*1.65*uz+w*.48*vz))ok=false;
+        if(ok)return {x:cx,z:cz,a};
+      }
+    }
+    return null;
+  }
+  function juleStemning(){
+    // All extra decorations belong to the hat hunt only. Each repeated shape is
+    // one instanced draw call, without new shadow-casting or point lights.
+    const g=new THREE.Group();g.name='Julebelysning og fodspor';gruppe.add(g);
+    const batch=(geo,mat,ms)=>{
+      if(!ms.length)return null;
+      const im=new THREE.InstancedMesh(geo,mat,ms.length);
+      ms.forEach((m,i)=>im.setMatrixAt(i,m));im.instanceMatrix.needsUpdate=true;
+      im.castShadow=false;im.receiveShadow=false;im.computeBoundingSphere();g.add(im);return im;
+    };
+    const mp=new THREE.Matrix4(),vp=new THREE.Vector3(),sp=new THREE.Vector3(),qp=new THREE.Quaternion(),ep=new THREE.Euler();
+    const mat=(x,y,z,sx,sy,sz,ry=0,rx=0,rz=0)=>new THREE.Matrix4().compose(vp.set(x,y,z),qp.setFromEuler(ep.set(rx,ry,rz,'YXZ')),sp.set(sx,sy,sz));
+    const gran=[],granTop=[],stammer=[],potter=[],lysP=[],kugler=[],baand=[];
+    const doorList=['riddersal','stables'].map(id=>MINISTRY_DOORS[id]).filter(Boolean).map(d=>({...d,width:3.85,y:4.02,front:1.04}));
+    const [fx,fz]=FT.at(0,0);
+    doorList.push({x:fx,z:fz,ry:Math.atan2(FT.n[0],FT.n[1]),width:7.3,y:5.82,front:.87});
+    const sted=(d,a,b)=>[d.x+Math.cos(d.ry)*a+Math.sin(d.ry)*b,d.z-Math.sin(d.ry)*a+Math.cos(d.ry)*b];
+    // Evergreen swags around the three open palace entrances, with warm white bulbs and red bows.
+    for(const d of doorList){
+      const n=Math.ceil(d.width/.19);
+      for(let i=0;i<=n;i++){
+        const t=i/n,a=(t-.5)*d.width,y=d.y-.29*Math.sin(t*Math.PI),[x,z]=sted(d,a,d.front);
+        gran.push(mat(x,y,z,.20,.145,.16,d.ry,0,Math.sin(i*2)*.24));
+        gran.push(mat(x+.07*Math.sin(d.ry),y-.09,z+.07*Math.cos(d.ry),.14,.11,.14,d.ry,0,-.2));
+        if(i%3===0)lysP.push(mat(x+.16*Math.sin(d.ry),y-.01,z+.16*Math.cos(d.ry),.06,.06,.06));
+        if(i%9===4)kugler.push(mat(x+.15*Math.sin(d.ry),y-.11,z+.15*Math.cos(d.ry),.085,.085,.085));
+      }
+      for(const side of [-1,1]){
+        const [x,z]=sted(d,side*d.width*.43,d.front+.14);
+        for(const s of [-1,1])baand.push(mat(x+Math.cos(d.ry)*s*.085,d.y-.16,z-Math.sin(d.ry)*s*.085,.12,.07,.07,d.ry,0,s*.35));
+        baand.push(mat(x,d.y-.26,z,.065,.13,.048,d.ry,0,-.18));
+      }
+    }
+    // Choose unobstructed sites to either side of the doorways, leaving central routes free.
+    const treeSites=[];
+    function fri(x,z,r){
+      if(rawWater(x,z)||inBuilding(x,z)||nearRoute(x,z,6.4)||groundAt(x,z,3)>.32)return false;
+      for(let i=0;i<8;i++){const a=i*Math.PI/4,px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;if(rawWater(px,pz)||inBuilding(px,pz))return false;}
+      if(treeSpots.some(p=>Math.hypot(p.x-x,p.z-z)<Math.max(1.25,p.r*.45)))return false;
+      if(cols.some(c=>c.t==='c'&&c.top>=90&&Math.hypot(c.x-x,c.z-z)<c.r+r))return false;
+      return !treeSites.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.4);
+    }
+    function plant(x,z){
+      if(treeSites.length>=7||!fri(x,z,.92))return false;
+      treeSites.push([x,z]);const y=groundAt(x,z,3)+.04;
+      potter.push(mat(x,y+.22,z,.42,.44,.42));
+      stammer.push(mat(x,y+.58,z,.09,.75,.09));
+      for(let j=0;j<4;j++){
+        const rad=.82-j*.17,h=.88-j*.075,cy=y+.85+j*.43;
+        granTop.push(mat(x,cy,z,rad,h,rad));
+      }
+      const N=GFX.lav?16:24;
+      for(let i=0;i<N;i++){
+        const f=i/(N-1),a=i*1.84+treeSites.length*.7,rr=.76*(1-f)+.13,yy=y+.62+f*1.86;
+        lysP.push(mat(x+Math.sin(a)*rr,yy,z+Math.cos(a)*rr,.052,.052,.052));
+        if(i%5===1)kugler.push(mat(x+Math.sin(a+.3)*rr,yy-.08,z+Math.cos(a+.3)*rr,.075,.075,.075));
+      }
+      lysP.push(mat(x,y+2.55,z,.10,.10,.10));
+      // No collision changes: decorative trees remain small, outside of the main walking paths.
+      return true;
+    }
+    for(const d of doorList)for(const side of [-1,1]){
+      let planted=false;
+      for(const out of [2.1,3.5,5.1]){for(const plus of [1.6,2.5,3.5]){const [x,z]=sted(d,side*(d.width/2+plus),out);if(plant(x,z)){planted=true;break;}}if(planted)break;}
+    }
+    for(const [a,b] of [[15,-23],[-15,-23],[15,26],[-15,26]]){
+      const [x,z]=GARDEN.at(a,b);if(ptIn(GARDEN.park,x,z))plant(x,z);
+    }
+    batch(new THREE.IcosahedronGeometry(1,1),toon('#28533a'),gran);
+    batch(new THREE.ConeGeometry(1,1,10),toon('#245339'),granTop);
+    batch(new THREE.CylinderGeometry(1,1,1,8),toon('#765139'),stammer);
+    batch(new THREE.CylinderGeometry(1,.78,1,10),toon('#8b4937'),potter);
+    const bulbMat=new THREE.MeshBasicMaterial({color:'#fff1be'});
+    batch(new THREE.SphereGeometry(1,7,5),bulbMat,lysP);
+    batch(new THREE.SphereGeometry(1,8,6),toon('#a83235',{emissive:'#6d1820',emissiveIntensity:.3}),kugler);
+    batch(new THREE.SphereGeometry(1,8,6),toon('#b62b30'),baand);
+    // Light pools are textured planes on existing ground, not real GPU lights.
+    const flade=new THREE.PlaneGeometry(1,1);flade.rotateX(-Math.PI/2);
+    const poolMat=new THREE.MeshBasicMaterial({map:TX.glow,color:'#ffce82',transparent:true,opacity:.2,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+    const refMat=new THREE.MeshBasicMaterial({map:TX.glow,color:'#ffcf82',transparent:true,opacity:.18,depthWrite:false,blending:THREE.AdditiveBlending});
+    const target=[[-5,-170],[-206,132],[80,-51],[GARDEN.cx,GARDEN.cz],...doorList.map(d=>[d.x,d.z])];
+    const afstand=(x,z)=>Math.min(...target.map(p=>Math.hypot(x-p[0],z-p[1])));
+    const lamper=glows.filter(l=>afstand(l.position.x,l.position.z)<100).sort((a,b)=>afstand(a.position.x,a.position.z)-afstand(b.position.x,b.position.z));
+    const pool=[];
+    for(const l of lamper){
+      if(pool.length>=36)break;
+      const {x,y,z}=l.position;
+      if(rawWater(x,z)||onBridge(x,z)||inBuilding(x,z))continue;
+      const gy=groundAt(x,z,3),r=Math.max(2.5,Math.min(4.6,y*.72));
+      if(gy>.4||[[r*.43,0],[-r*.43,0],[0,r*.43],[0,-r*.43]].some(([a,b])=>rawWater(x+a,z+b)||inBuilding(x+a,z+b)))continue;
+      pool.push(mat(x,gy+.13,z,r,1,r));
+    }
+    batch(flade,poolMat,pool);
+    const ref=[],refSites=[];
+    for(const [x,z] of [...BRO_LAMPER,...lamper.map(l=>[l.position.x,l.position.z])]){
+      if(refSites.length>=16)break;
+      if(afstand(x,z)>125)continue;
+      const p=julRefleksPunkt(x,z,waterAt);if(!p||refSites.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<3.1))continue;
+      refSites.push(p);
+      ref.push(mat(p.x,WL+.045,p.z,.88,1,3.2,p.a));
+      ref.push(mat(p.x,WL+.05,p.z,.36,1,2.4,p.a));
+    }
+    batch(flade,refMat,ref);
+    // Reuse a capped buffer of shoe prints. Three opacity batches fade them out without a custom shader.
+    const sporTex=ctex(64,112,(c,W,H)=>{
+      c.clearRect(0,0,W,H);
+      for(const [cx,cy,rx,ry] of [[32,32,22,29],[32,86,17,19]]){
+        const gr=c.createRadialGradient(cx,cy,3,cx,cy,rx*1.15);gr.addColorStop(0,'rgba(255,255,255,.92)');gr.addColorStop(.68,'rgba(255,255,255,.65)');gr.addColorStop(1,'rgba(255,255,255,0)');
+        c.fillStyle=gr;c.beginPath();c.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);c.fill();
+      }
+    },{wrap:false});
+    const cap=GFX.lav?64:112,spor=[],state={last:null,carry:0,side:1};
+    const imer=[.43,.25,.10].map(opacity=>{
+      const m=new THREE.MeshBasicMaterial({map:sporTex,color:'#556678',transparent:true,opacity,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3});
+      const im=new THREE.InstancedMesh(flade,m,cap);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      im.count=0;im.frustumCulled=false;im.renderOrder=2;g.add(im);return im;
+    });
+    let sporTid=0,tegnTid=0,refTid=0,dirty=false;
+    HOOKS.frame.push(dt=>{
+      poolMat.opacity=ev*.24;
+      if(!paused&&!reduceMotion)refTid+=dt;
+      refMat.opacity=ev*(.19+.022*Math.sin(refTid*1.35));
+      bulbMat.color.setRGB(1,.88+.07*ev,.59+.15*ev);
+      const ude=!I.on&&!TOWER.on&&!TOWER.busy&&!MYBOAT.on;
+      g.visible=!I.on;
+      const aktiv=ude&&started&&!paused&&P.onGround&&P.pos.y>=-.1&&(sneNu||0)>.35;
+      const ny=julSporFrem(state,P.pos.x,P.pos.z,aktiv);
+      if(!paused)sporTid+=dt;
+      if(ny){
+        const x=P.pos.x+Math.cos(P.face)*state.side*.125,z=P.pos.z-Math.sin(P.face)*state.side*.125;
+        const y=groundAt(x,z,P.pos.y+.22);
+        if(Math.abs(y-P.pos.y)<.22&&!waterAt(x,z)&&!inBuilding(x,z)){
+          const bag=onBridge(x,z)?.185:.105;
+          spor.push({x,y:y+bag,z,a:P.face+Math.PI,t:sporTid});
+          if(spor.length>cap)spor.shift();dirty=true;
+        }
+      }
+      tegnTid+=dt;
+      if(dirty||tegnTid>.25){
+        tegnTid=0;dirty=false;
+        while(spor.length&&sporTid-spor[0].t>33)spor.shift();
+        const counts=[0,0,0];
+        for(const p of spor){
+          const age=sporTid-p.t,i=age<14?0:age<25?1:2;
+          imer[i].setMatrixAt(counts[i]++,mp.compose(vp.set(p.x,p.y,p.z),qp.setFromEuler(ep.set(0,p.a,0)),sp.set(.215,1,.36)));
+        }
+        imer.forEach((im,i)=>{im.count=counts[i];im.instanceMatrix.needsUpdate=true;});
+      }
+    });
+    HOOKS.start.push(()=>{spor.length=0;state.last=null;state.carry=0;dirty=true;});
+    return {treeSites,refSites,footprints:()=>spor.length,lightPools:pool.length,garlands:doorList.length};
+  }
+  const julPynt=HU?juleStemning():null;
   for (const g of [world, dyn]) g.traverse(o => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) sneMat(m); });
   // small Christmas scenes along the ways (episoder.js): shown and moving only outdoors and near Ida
   const EPI = EPISODER ? EPISODER({ THREE, dyn, menneske, bagFigur, camBox: c => camCols.push(c), tm, TX, groundAt, colCirc, GFX, isTouch, GARDEN, toast, tone, sus, KANAL: CANAL_ROUTE, WL }) : { gruppe: new THREE.Group(), update() {} };
@@ -11398,7 +11581,7 @@ const KALENDER = (() => {
     gemT -= dt; if (gemT < 0) { gemT = 20; gem(); }
   });
 
-  const test = { get S() { return S; }, DOERE, NISSER, FEST, mandel: () => mandel, lur: () => LUR && { x: LUR.x, z: LUR.z, vis: LUR.f.root.visible, flugt: LUR.flugt, skala: LUR.skala, nr: LUR.nr }, fyrInfo: () => ({ vis: fyr.visible, raketter: raketter.length, levende: Array.from(fLiv).filter(v => v > 0).length, festTid: +festTid.toFixed(1) }), md: MINISTRY_DOORS, taarn: FX.tower, fest: s => { festTid = s; }, vejr: () => { vejr(0, true); ev = lysNu(); return [sneNu, faldNu, ev]; }, sne: () => ({ fnug: !!sne, vis: !!sne && sne.visible, tegnet: sne ? sne.geometry.drawRange.count : 0, u: SNE_U.value, fald: +faldNu.toFixed(3), byge: KR || HU ? { ...byge } : null, inde: I.on }), vaeg: (x, z, retning) => vaeg({ ved: [x, z], retning }), aabn: nr => stempl(L[nr]), taend, krans: () => krans_, til: nr => { const d = DOERE.find(d => d.l.nr === nr); P.pos.set(d.staa[0], 0, d.staa[1]); camInit = false; }, nulstil: () => { try { localStorage.removeItem(GEM); } catch (e) {} gemt = null; valg = 'nyt'; S = ny(); startKnapper(); }, HUO, VAERTER, TRAENISSER, trae: () => trae, cer: () => cer && { t: +cer.t.toFixed(2) }, tag: id => { const o = HUO.find(o => o.h.id === id); if (o) tagHue(o); }, gem, udsigt: () => udsigtRT, vink: () => ({ ...vink, tid }) };
+  const test = { get S() { return S; }, julPynt, DOERE, NISSER, FEST, mandel: () => mandel, lur: () => LUR && { x: LUR.x, z: LUR.z, vis: LUR.f.root.visible, flugt: LUR.flugt, skala: LUR.skala, nr: LUR.nr }, fyrInfo: () => ({ vis: fyr.visible, raketter: raketter.length, levende: Array.from(fLiv).filter(v => v > 0).length, festTid: +festTid.toFixed(1) }), md: MINISTRY_DOORS, taarn: FX.tower, fest: s => { festTid = s; }, vejr: () => { vejr(0, true); ev = lysNu(); return [sneNu, faldNu, ev]; }, sne: () => ({ fnug: !!sne, vis: !!sne && sne.visible, tegnet: sne ? sne.geometry.drawRange.count : 0, u: SNE_U.value, fald: +faldNu.toFixed(3), byge: KR || HU ? { ...byge } : null, inde: I.on }), vaeg: (x, z, retning) => vaeg({ ved: [x, z], retning }), aabn: nr => stempl(L[nr]), taend, krans: () => krans_, til: nr => { const d = DOERE.find(d => d.l.nr === nr); P.pos.set(d.staa[0], 0, d.staa[1]); camInit = false; }, nulstil: () => { try { localStorage.removeItem(GEM); } catch (e) {} gemt = null; valg = 'nyt'; S = ny(); startKnapper(); }, HUO, VAERTER, TRAENISSER, trae: () => trae, cer: () => cer && { t: +cer.t.toFixed(2) }, tag: id => { const o = HUO.find(o => o.h.id === id); if (o) tagHue(o); }, gem, udsigt: () => udsigtRT, vink: () => ({ ...vink, tid }) };
   const kal = { begynd, efterStart, startKnapper, aabnKort, maal, lys: lysNu, morgenNu: () => !!S.morgen && faerdig(S), hjaelp: K.hjaelp, titel: K.titel, test };
   FX.kal = kal; startKnapper();
   return kal;
