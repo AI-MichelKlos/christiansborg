@@ -13,6 +13,7 @@
 //   9. Højbro Plads: en skøjtebane med lyskæder, hvor fem løber rundt, og en pige laver piruetter
 //  10. Slotsholmskanalen: en nisse padler frem og tilbage i en rød kajak under Højbro og vinker til Ida
 //  11. Pladsen ved Thorvaldsens Museum: et julemarked med 14 boder, et juletræ, ståborde med gløgg og masser af mennesker
+//  12. Slotspladsen foran slottets hovedindgang: en mandelbod og en gløggbod side om side med et juletræ imellem
 //
 // index.html kalder episoder(...) én gang i KALENDER-blokken og derefter update(dt, t, pos, ude) i hver frame.
 // Ydelse: alle figurer er bagt til få meshes (menneske() i index.html), geometri og materialer deles, hver scene vises
@@ -1813,6 +1814,213 @@ export function episoder(H) {
           if (k < 0.1) { f.hips[0].rotation.x *= 0.5; f.hips[1].rotation.x *= 0.5; }
         }
       }
+    };
+  });
+
+  // ---------------------------------------------------------------- 12. Mandelboden og gløggboden på Slotspladsen
+  // To boder side om side ude på pladsen foran slottets hovedindgang. I den venstre bod bliver der brændt mandler i en
+  // stor kobberpande med glød og damp, og der står kræmmerhuse klar i en træramme. I den højre bod står en kobberkedel
+  // med hane, skåle med rosiner og mandler og en kurv med kanelstænger. Mellem boderne står et lille pyntet juletræ, og
+  // der hænger en lyskæde fra tag til tag.
+  // Mandelsælgeren rører i panden, gløggsælgeren skænker og rækker glasset frem, et par står ved et ståbord med
+  // dampende glas, og en mor og et barn venter ved panden. Barnet hopper og peger.
+  // Ydelse: det faste i hver bod bliver lagt sammen til få meshes, de to skilte deler ét lærred, og al damp er ét punktsæt.
+  scene(65, -15, Math.atan2(0.845, -0.534), (g, e) => {
+    const TRAE = '#7a4f2e', MTRAE = '#4a3323', ROD = '#b3262a', HVID = '#f4f1ea', GRON = '#1f5a37';
+    const KOBBER = '#b8733a', MESSING = '#d9b25a', JERN = '#3a3c40', GRAN = '#2f5f3a', MANDEL = '#8a5a33';
+    // det, der står under tagene, får ikke sne, så kobber og messing bliver ved med at skinne
+    const renM = new Map(), ren = f => { if (!renM.has(f)) { const m = tm(f).clone(); m.userData.sne = true; renM.set(f, m); } return renM.get(f); };
+    const B = (farve, x, y, z, sx, sy, sz, skyg = true) => stk(G.kasse, tm(farve), g, x, y, z, sx, sy, sz, skyg);
+    const R = (farve, x, y, z, sx, sy, sz) => stk(G.kasse, ren(farve), g, x, y, z, sx, sy, sz, false);
+    const RC = (farve, x, y, z, r, h) => stk(G.cyl, ren(farve), g, x, y, z, r, h, r, false);
+    const RK = (farve, x, y, z, rx, ry2, rz) => stk(G.kugle, ren(farve), g, x, y, z, rx, ry2, rz, false);
+
+    // ---- de to boder deler form: disk, fire stolper, stribet tag med takket kant og en liste foran
+    const bygBod = (cx, stribe) => {
+      B(TRAE, cx, 0.52, 0, 2.4, 1.04, 1.1);
+      B(MTRAE, cx, 0.16, 0, 2.46, 0.12, 1.16, false);
+      for (const s of [-1, 1]) B(HVID, cx + s * 1.16, 0.52, 0, 0.09, 1.06, 1.16, false);
+      R(MTRAE, cx, 1.08, 0, 2.7, 0.09, 1.3);
+      for (const s of [-1, 1]) for (const z of [-0.55, 0.55]) B(HVID, cx + s * 1.18, 1.72, z, 0.07, 1.22, 0.07, false);
+      // dugen får ikke sne, så striberne lyser; i stedet ligger der en stribe fygesne langs bagkanten
+      for (let i = 0; i < 7; i++) stk(G.kasse, ren(i % 2 ? HVID : stribe), g, cx - 1.2 + 0.4 * i, 2.38, 0.05, 0.4, 0.09, 1.84, false).rotation.x = -0.09;
+      for (let i = 0; i < 7; i++) stk(G.kugle, ren(i % 2 ? HVID : stribe), g, cx - 1.2 + 0.4 * i, 2.22, 0.94, 0.21, 0.14, 0.025, false);
+      stk(G.kasse, M.sne, g, cx, 2.52, -0.6, 2.84, 0.06, 0.46, false).rotation.x = -0.09;
+      B(MTRAE, cx, 2.49, -0.86, 2.94, 0.1, 0.1, false);
+      B(MTRAE, cx, 2.25, 0.96, 2.94, 0.1, 0.1, false);
+    };
+    const MX = -2.05, GX = 2.05;     // mandelboden til venstre, gløggboden til højre
+    bygBod(MX, ROD); bygBod(GX, GRON);
+
+    // ---- skiltene på de to diske. Ét lærred og ét mesh.
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const c = cv.getContext('2d');
+    for (const [y0, tekst, farve] of [[0, 'BRÆNDTE MANDLER', ROD], [256, 'GLØGG', GRON]]) {
+      c.fillStyle = '#f4efe2'; c.fillRect(0, y0, 1024, 256);
+      c.strokeStyle = farve; c.lineWidth = 13; c.strokeRect(10, y0 + 10, 1004, 236);
+      c.fillStyle = farve; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '800 112px Georgia, serif'; c.fillText(tekst, 512, y0 + 130, 900);
+    }
+    const sTex = new THREE.CanvasTexture(cv); sTex.anisotropy = 4; if ('colorSpace' in sTex) sTex.colorSpace = THREE.SRGBColorSpace;
+    const sMat = new THREE.MeshBasicMaterial({ map: sTex }); sMat.userData.sne = true;
+    const sP = [], sU = [], sI = [];
+    const skiltPaa = (w, h, x, y, z, v0, v1) => {
+      const n0 = sP.length / 3;
+      for (const [a, bq] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { sP.push(x + a * w / 2, y + bq * h / 2, z); sU.push((a + 1) / 2, bq < 0 ? v0 : v1); }
+      sI.push(n0, n0 + 1, n0 + 2, n0, n0 + 2, n0 + 3);
+    };
+    skiltPaa(1.9, 0.46, MX, 0.62, 0.557, 0.5, 1);    // BRÆNDTE MANDLER
+    skiltPaa(1.4, 0.35, GX, 0.62, 0.557, 0, 0.5);    // GLØGG
+    { const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sP, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(sU, 2)); sg.setIndex(sI);
+      const sm = new THREE.Mesh(sg, sMat); sm.userData.fri = true; g.add(sm); }
+
+    // ---- mandelboden: den store pande med glød, en træramme med kræmmerhuse og en skål sukker
+    RC(JERN, MX - 0.35, 1.17, -0.1, 0.46, 0.08);
+    RC(KOBBER, MX - 0.35, 1.26, -0.1, 0.44, 0.14);
+    stk(new THREE.TorusGeometry(0.44, 0.035, 5, 16), ren(KOBBER), g, MX - 0.35, 1.33, -0.1, 1, 1, 1, false).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 0.07 + (i % 4) * 0.08;
+      stk(G.lilleKugle, ren(MANDEL), g, MX - 0.35 + Math.cos(a) * r, 1.33, -0.1 + Math.sin(a) * r, 0.04, 0.028, 0.05, false); }
+    { const sk = stk(G.cyl, ren(MTRAE), g, MX - 0.35, 1.36, 0.22, 0.016, 0.44, 0.016, false); sk.rotation.set(0.9, 0, 0.5); }   // træskeen ligger i panden
+    R(MTRAE, MX + 0.72, 1.2, -0.08, 0.66, 0.16, 0.4);                                   // rammen med kræmmerhuse
+    for (let i = 0; i < 5; i++) stk(G.kegle, ren(HVID), g, MX + 0.46 + i * 0.13, 1.33, -0.08 + (i % 2) * 0.12, 0.052, 0.2, 0.052, false).rotation.x = Math.PI;
+    RC(HVID, MX + 0.98, 1.2, 0.26, 0.1, 0.14);                                          // skålen med sukker
+    RK(MESSING, MX + 0.98, 1.27, 0.26, 0.1, 0.03, 0.1);
+    const glod = new THREE.Sprite(glodMat('#ff9a3c', 0.7)); glod.position.set(MX - 0.35, 1.2, -0.1); glod.scale.setScalar(1.5); g.add(glod);
+
+    // ---- gløggboden: kobberkedlen med hane, glassene, skålene med rosiner og mandler og kurven med kanelstænger
+    RC(JERN, GX - 0.5, 1.16, -0.12, 0.34, 0.07);
+    RC(KOBBER, GX - 0.5, 1.45, -0.12, 0.33, 0.52);
+    RC('#8d4a24', GX - 0.5, 1.3, -0.12, 0.335, 0.06);
+    RK(KOBBER, GX - 0.5, 1.72, -0.12, 0.17, 0.09, 0.17);
+    RC(MESSING, GX - 0.5, 1.78, -0.12, 0.04, 0.05);
+    stk(new THREE.TorusGeometry(0.19, 0.018, 4, 12, Math.PI), ren(JERN), g, GX - 0.5, 1.72, -0.12, 1, 1, 1, false).rotation.y = Math.PI / 2;
+    { const h = stk(G.cyl, ren(MESSING), g, GX - 0.5, 1.3, 0.14, 0.018, 0.14, 0.018, false); h.rotation.x = Math.PI / 2; }   // hanen
+    RC(MESSING, GX - 0.5, 1.26, 0.2, 0.015, 0.1);
+    for (let i = 0; i < 6; i++) RC('#e8e4dc', GX + 0.18 + (i % 3) * 0.17, 1.2, -0.2 + Math.floor(i / 3) * 0.24, 0.06, 0.15);   // glassene
+    for (const [bx, bz, f] of [[GX + 0.86, 0.24, '#5a3a4a'], [GX + 0.62, 0.3, MANDEL]]) {   // skålene med rosiner og mandler
+      RC(HVID, bx, 1.18, bz, 0.11, 0.1);
+      for (let i = 0; i < 5; i++) { const a = i * 1.3; stk(G.lilleKugle, ren(f), g, bx + Math.cos(a) * 0.045, 1.24, bz + Math.sin(a) * 0.045, 0.028, 0.022, 0.03, false); }
+    }
+    RC(MTRAE, GX - 0.95, 1.2, 0.26, 0.1, 0.14);                                         // kurven med kanelstænger
+    for (let i = 0; i < 5; i++) { const s = stk(G.cyl, ren('#8a5a33'), g, GX - 0.95 + (i - 2) * 0.022, 1.36, 0.26, 0.014, 0.26, 0.014, false); s.rotation.set(0.12 * (i - 2), 0, 0.1 * (i - 2)); }
+
+    // ---- et lille pyntet juletræ mellem boderne og en lyskæde fra tag til tag
+    stk(G.cyl, tm(MTRAE), g, 0, 0.16, -0.1, 0.26, 0.32, 0.26);
+    stk(new THREE.TorusGeometry(0.27, 0.025, 4, 14), tm(JERN), g, 0, 0.28, -0.1, 1, 1, 1, false).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 4; i++) { const r = 0.42 - i * 0.09; stk(G.kegle, tm(GRAN), g, 0, 0.56 + i * 0.36, -0.1, r, 0.6, r); }
+    stk(new THREE.OctahedronGeometry(1, 0), tm(MESSING), g, 0, 1.78, -0.1, 0.1, 0.14, 0.05, false);
+    for (let i = 0; i < 8; i++) { const a = i * 1.9, rr = 0.3 - i * 0.025;
+      stk(G.lilleKugle, tm(i % 2 ? ROD : MESSING), g, Math.cos(a) * rr, 0.62 + i * 0.13, -0.1 + Math.sin(a) * rr, 0.055, 0.055, 0.055, false); }
+    const paerer = [], NP = lav ? 7 : 13;
+    for (let i = 0; i < NP; i++) { const u = i / (NP - 1), x = MX + 1.2 + u * (GX - 1.2 - (MX + 1.2));
+      const s = new THREE.Sprite(glodMat(['#ffd27a', '#ff8d6b', '#ffe3a8', '#9fe08a'][i % 4], 0.9));
+      s.position.set(x, 2.28 - Math.sin(u * Math.PI) * 0.45, 0.9); s.scale.setScalar(0.27); g.add(s); paerer.push(s); }
+
+    // ---- ståbordet foran boderne
+    stk(G.cyl, tm(MTRAE), g, 0.5, 0.5, 2.9, 0.06, 1.0, 0.06);
+    stk(G.cyl, tm(MTRAE), g, 0.5, 1.02, 2.9, 0.42, 0.06, 0.42);
+    stk(G.cyl, tm(JERN), g, 0.5, 0.03, 2.9, 0.3, 0.06, 0.3, false);
+    for (const [bx, bz] of [[0.34, 2.78], [0.66, 3.0]]) { RC('#e8e4dc', bx, 1.13, bz, 0.06, 0.16); RC('#7a2230', bx, 1.19, bz, 0.052, 0.05); }
+
+    colCirc(...e.ver(MX, 0), 1.5, 2.4);
+    colCirc(...e.ver(GX, 0), 1.5, 2.4);
+    colCirc(...e.ver(0, -0.1), 0.5, 2.0);
+    colCirc(...e.ver(0.5, 2.9), 0.5, 1.1);
+
+    // ---- folkene: de to sælgere, et par ved ståbordet og en mor med et barn ved panden
+    const HV = '#f4f1ea';
+    const ske = (sh, part, m, el) => { part(new THREE.CylinderGeometry(0.014, 0.019, 0.52, 6), m('#a8794c'), el, 0, -0.5, 0.06, 0); };
+    const mSael = placer(demonstrant({ coat: '#7a2a24', trousers: '#2b2a30', skin: '#f2c6a4', hair: '#6b4a2f', kvinde: true, hairStyle: 'knold', scale: 0.99,
+      hue: [strikhue(GRAN, GRAN, HV, MESSING)], ansigt: [kinder()], toej: [forklaede('#f1e6d6', ROD), halstoerklaede(MESSING, '#7a2a24')],
+      vanter: [MESSING], stoevle: ['#3a2a20'], arm: [null, ske], boej: [0.9, 0.8] }), g, MX - 0.2, -1.0, 0);
+    const gSael = placer(demonstrant({ coat: '#2b4f3a', trousers: '#2b2a30', skin: '#c98d62', hair: '#2b2420', hairStyle: 'kort', scale: 1.04,
+      hue: [strikhue(ROD, HV, HV, MESSING)], ansigt: [skaeg('#2b2420', false)], toej: [forklaede('#e8dcc6', MTRAE), halstoerklaede(ROD, '#2b4f3a')],
+      vanter: ['#e9bd99'], stoevle: ['#2a1d14'], arm: [null, krus('#e8e4dc')], boej: [1.1, 1.3] }), g, GX - 0.1, -1.0, 0);
+    const g1 = placer(demonstrant({ coat: '#8a2a2a', trousers: '#2b2a30', skin: '#f4d2b8', hair: '#b4612f', kvinde: true, long: true, hairStyle: 'lang', scale: 0.97, ben: -1,
+      hue: [pelshue('#5b4636', '#d9cdb6')], ansigt: [kinder()], toej: [knapper(MESSING, [0.88, 1.02, 1.16, 1.3], [-0.06, 0.06]), halstoerklaede('#e0a63a', '#8a2a2a')],
+      vanter: [HV, ROD], stoevle: ['#1f1b1a', '#e8dcc6'], boej: [1.0, 1.4], arm: [null, krus('#7a2230')] }), g, -0.25, 3.15, 2.0);
+    const g2 = placer(demonstrant({ coat: '#2f5fa8', trousers: '#2d3340', skin: '#7d4f36', hair: '#1f1a18', hairStyle: 'kort', scale: 1.05, ben: 1, dyneaerme: true,
+      hue: [strikhue('#e0a63a', '#e0a63a', HV, ROD)], ansigt: [skaeg('#1f1a18')], toej: [dyne('#2f5fa8', [0.93, 1.06, 1.19, 1.32, 1.45]), lynlaas('#1d2a44', 0.9, 1.6, 0.024)],
+      vanter: ['#e0a63a', ROD], stoevle: ['#5a3a24', '#e8dcc6'], boej: [1.3, 1.5], arm: [null, krus('#7a2230')] }), g, 1.3, 2.75, -2.1);
+    const mor = placer(demonstrant({ coat: '#6a3a5a', trousers: '#2b2a30', skin: '#f4d2b8', hair: '#a8794c', kvinde: true, long: true, hairStyle: 'bob', scale: 0.96,
+      hue: [strikhue('#d9d2c2', '#d9d2c2', ROD, ROD)], toej: [knapper('#e8dcc6', [0.9, 1.05, 1.2, 1.35]), baelte('#4a2a40', MESSING, 1.1), halstoerklaede('#e0a63a', '#6a3a5a')],
+      vanter: [ROD, HV], stoevle: ['#2a1d14', '#e8dcc6'], boej: [1.1, 1.1] }), g, MX - 1.45, 1.15, 2.2);
+    const barn = placer(demonstrant({ coat: '#e0a63a', trousers: '#2f5fa8', skin: '#f4d2b8', hair: '#d9c08a', barn: true, hairStyle: 'hestehale', kvinde: true, dyneaerme: true,
+      hue: [strikhue(ROD, HV, HV, HV)], toej: [dyne('#e0a63a', [0.98, 1.12, 1.26, 1.4]), lynlaas('#2f5fa8', 0.9, 1.58, 0.024)],
+      vanter: ['#2f5fa8', HV], stoevle: [ROD, HV], boej: [0.9, 0.6] }), g, MX - 0.95, 0.95, 2.5);
+    for (const [x, z] of [[MX - 0.2, -1.0], [GX - 0.1, -1.0], [-0.25, 3.15], [1.3, 2.75], [MX - 1.45, 1.15], [MX - 0.95, 0.95]]) colCirc(...e.ver(x, z), 0.4, 2.0);
+
+    // ---- dampen fra panden, kedlen og de fire glas
+    const ND = lav ? 12 : 18, dPos = new Float32Array(ND * 3), dFarve = new Float32Array(ND * 4);
+    for (let i = 0; i < ND; i++) dFarve.set([0.94, 0.96, 0.99, 0], i * 4);
+    const dGeo = new THREE.BufferGeometry(); dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3)); dGeo.setAttribute('color', new THREE.BufferAttribute(dFarve, 4));
+    const damp = new THREE.Points(dGeo, new THREE.PointsMaterial({ size: 0.26, map: TX.glow, transparent: true, depthWrite: false, vertexColors: true }));
+    damp.frustumCulled = false; damp.userData.fri = true; g.add(damp);
+    const tw = new THREE.Vector3();
+    const sat = (k, x, y, z, a) => { if (k >= ND) return k; dPos[k * 3] = x; dPos[k * 3 + 1] = y; dPos[k * 3 + 2] = z; dFarve[k * 4 + 3] = a; return k + 1; };
+    const satW = (k, w, a) => { g.worldToLocal(w); return sat(k, w.x, w.y, w.z, a); };
+    const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qC = new THREE.Quaternion(), eu = new THREE.Euler();
+    function lodret(f, i, rx) {   // glasset i hånden står lodret, drejet den vej personen vender
+      const h = f.elbows[i].userData.hold; if (!h) return;
+      h.parent.updateWorldMatrix(true, false); h.parent.getWorldQuaternion(qA).invert(); f.root.getWorldQuaternion(qB);
+      h.quaternion.copy(qA.multiply(qB).multiply(qC.setFromEuler(eu.set(rx, 0, 0))));
+    }
+    let sydT = 0, raabt = false;
+
+    return (t, dt, pos) => {
+      const dI = Math.hypot(pos.x - e.x, pos.z - e.z), naer = dI < 9;
+      const vol = Math.max(0, 1 - dI / 16) ** 1.6;
+      if (vol > 0.03 && H.sus) { sydT -= dt; if (sydT <= 0) { sydT = 0.5 + Math.random() * 0.35; H.sus(0.9, 0.012 * vol, 5200, 0.6, 4200); } }
+      if (dI < 7 && !raabt) { raabt = true; H.toast?.('Gløgg og brændte mandler. Et glas og en pose, så er der varme til resten af turen.'); }
+      if (dI > 15) raabt = false;
+      glod.material.opacity = 0.52 + Math.sin(t * 7.1) * 0.09 + Math.sin(t * 12.7) * 0.06;
+      glod.scale.setScalar(1.4 + Math.sin(t * 5.3) * 0.1);
+      paerer.forEach((s, i) => { s.material.opacity = 0.7 + Math.sin(t * 1.9 + i * 1.5) * 0.18 + Math.sin(t * 5.3 + i) * 0.06; });
+      let k = 0;
+      // mandelsælgeren rører i panden
+      mSael.arms[1].rotation.x = -0.8 + Math.sin(t * 3.0) * 0.2; mSael.arms[1].rotation.z = 0.28 + Math.cos(t * 3.0) * 0.14;
+      mSael.arms[0].rotation.x = -0.35 + Math.sin(t * 0.7) * 0.04;
+      mSael.g.rotation.x = 0.13 + Math.sin(t * 0.6) * 0.03; mSael.g.rotation.z = Math.sin(t * 0.9) * 0.02;
+      mSael.head.rotation.set(0.3 + Math.sin(t * 0.5) * 0.05, Math.sin(t * 0.33) * 0.22, 0);
+      // gløggsælgeren tapper et glas og rækker det frem, når Ida er tæt på
+      const cy = (t * 0.1) % 1, tap = ramp(cy, 0.05, 0.14) * (1 - ramp(cy, 0.46, 0.56)), frem = Math.max(ramp(cy, 0.62, 0.72) * (1 - ramp(cy, 0.94, 1)), naer ? 0.8 : 0);
+      gSael.arms[1].rotation.x = lerp(lerp(-0.5, -0.95, tap), -1.35, frem);
+      gSael.arms[1].rotation.z = lerp(lerp(0.2, 0.42, tap), 0.05 + Math.sin(t * 6) * 0.05 * (naer ? 1 : 0), frem);
+      gSael.arms[0].rotation.x = -0.3 - tap * 0.25;
+      gSael.g.rotation.x = 0.08 + tap * 0.08; gSael.g.rotation.z = Math.sin(t * 0.8 + 1) * 0.02;
+      gSael.head.rotation.set(0.26 - frem * 0.18, lerp(-0.3, 0.1, frem) + Math.sin(t * 0.4) * 0.1, 0);
+      lodret(gSael, 1, 0);
+      // parret ved ståbordet: de drikker, puster og snakker
+      for (const [i, f] of [g1, g2].entries()) {
+        const p = i * 2.6, drik = Math.max(0, Math.sin(t * 0.3 + p)) ** 6, pust = Math.max(0, Math.sin(t * 0.44 + p * 1.7)) ** 8;
+        f.arms[1].rotation.x = lerp(-0.55, -1.45, drik) - pust * 0.1;
+        f.arms[1].rotation.z = lerp(0.12, -0.04, drik) * (i ? -1 : 1);
+        f.arms[0].rotation.x = -0.4 + Math.sin(t * 0.8 + p) * 0.05;
+        f.g.rotation.z = Math.sin(t * 0.85 + p) * 0.022; f.g.rotation.x = 0.02 - drik * 0.06;
+        f.head.rotation.set(0.05 - drik * 0.22 + pust * 0.05, (i ? -0.5 : 0.5) + Math.sin(t * 0.37 + p) * 0.12, 0);
+        lodret(f, 1, -drik * 1.0);
+        const h = f.elbows[1].userData.hold;
+        if (h) for (let n = 0; n < 2; n++) { const kk = (t * 0.5 + n / 2 + p) % 1;
+          h.localToWorld(tw.set(0, 0.09, 0.045)); tw.y += kk * 0.3; tw.x += Math.sin(t * 2 + n * 2 + p) * 0.03 * kk;
+          k = satW(k, tw, Math.sin(kk * Math.PI) * 0.15); }
+      }
+      // moren kigger på panden, og barnet hopper og peger
+      mor.g.rotation.z = Math.sin(t * 0.7 + 1) * 0.025;
+      mor.head.rotation.set(0.12, -0.3 + Math.sin(t * 0.4) * 0.2, 0);
+      mor.arms[0].rotation.x = -0.25; mor.arms[1].rotation.x = -0.3 + Math.sin(t * 0.6) * 0.04;
+      const hop = Math.max(0, Math.sin(t * 5.2)) ** 2;
+      barn.g.position.y = hop * 0.11; barn.g.rotation.z = Math.sin(t * 1.4) * 0.04;
+      barn.arms[1].rotation.x = -1.5 - hop * 0.25; barn.arms[1].rotation.z = -0.18;
+      barn.arms[0].rotation.z = 0.3 + hop * 0.5;
+      barn.head.rotation.set(-0.2 - hop * 0.1, -0.1 + Math.sin(t * 0.9) * 0.1, 0);
+      // damp fra panden og fra kedlen
+      for (let n = 0; n < (lav ? 3 : 4); n++) { const kk = (t * 0.32 + n / 4) % 1;
+        k = sat(k, MX - 0.35 + Math.sin(kk * 6 + n * 2) * 0.12, 1.38 + kk * 1.0, -0.1 + kk * 0.12, Math.sin(kk * Math.PI) * 0.3); }
+      for (let n = 0; n < 3; n++) { const kk = (t * 0.36 + n / 3) % 1;
+        k = sat(k, GX - 0.5 + Math.sin(t * 1.6 + n * 2) * 0.06 * kk, 1.8 + kk * 0.8, -0.12 + kk * 0.07, Math.sin(kk * Math.PI) * 0.22); }
+      for (let n = 0; n < 2; n++) { const kk = (t * 0.45 + n / 2) % 1;   // de to glas på ståbordet
+        k = sat(k, 0.34 + n * 0.32 + Math.sin(t * 1.9 + n * 3) * 0.03 * kk, 1.24 + kk * 0.34, 2.78 + n * 0.22, Math.sin(kk * Math.PI) * 0.14); }
+      while (k < ND) k = sat(k, 0, -9, 0, 0);
+      dGeo.attributes.position.needsUpdate = true; dGeo.attributes.color.needsUpdate = true;
     };
   });
 
