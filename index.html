@@ -2130,10 +2130,64 @@ TX.granite.repeat.set(1 / 4.8, 1 / 2.4);
 TX.granBase = ctex(256, 128, (g, w, h) => { g.fillStyle = '#4e4943'; g.fillRect(0, 0, w, h); for (let r = 0; r < 2; r++) { const off = r * 64; for (let c = -1; c < 3; c++) { const x = c * 128 + off; g.fillStyle = jit('#958c80', 0.06); g.fillRect(x + 5, r * 64 + 5, 118, 54); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 5, r * 64 + 5, 118, 5); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(x + 5, r * 64 + 52, 118, 7); } } speckle(g, w, h, 600, 0.08, 2); }, {});
 TX.granBase.repeat.set(1 / 3.6, 1 / 1.8);
 const GRANITE = toon('#ffffff', { map: TX.granite });
+
+const JULFACADE = KALDATA?.spil === 'huer' ? (() => {
+  const lys = { value: 0 };
+  function granit(sokkel) {
+    const rnd=mulberry32(sokkel?1849:1912);
+    const t=ctex(512,512,(c,W,H)=>{
+      const rows=sokkel?4:6,rh=H/rows,cw=W/3;
+      c.fillStyle=sokkel?'#77736d':'#96918a';c.fillRect(0,0,W,H);
+      for(let j=0;j<rows;j++){
+        const shades=Array.from({length:3},()=>Math.floor(rnd()*21)-10);
+        for(let i=-1;i<=3;i++){
+          const x=i*cw+(j%2)*cw*.5,y=j*rh,shade=shades[(i+3)%3],b=sokkel?142:177,gap=sokkel?3:1.55;
+          const gr=c.createLinearGradient(0,y,0,y+rh);
+          gr.addColorStop(0,'rgb('+(b+shade+10)+','+(b+shade+7)+','+(b+shade+3)+')');
+          gr.addColorStop(.24,'rgb('+(b+shade)+','+(b+shade-2)+','+(b+shade-5)+')');
+          gr.addColorStop(1,'rgb('+(b+shade-7)+','+(b+shade-8)+','+(b+shade-11)+')');
+          c.fillStyle=gr;c.fillRect(x+gap,y+gap,cw-gap*2,rh-gap*2);
+          c.fillStyle='rgba(255,255,255,.15)';c.fillRect(x+gap+1,y+gap+1,cw-gap*2-2,sokkel?2:1);
+          c.fillStyle='rgba(35,31,29,.12)';c.fillRect(x+gap+1,y+rh-gap-2,cw-gap*2-2,1.5);
+        }
+      }
+      for(let i=0;i<18000;i++){
+        const x=rnd()*W,y=rnd()*H,s=rnd()<.9?1:2.1,a=.035+rnd()*(sokkel?.19:.115);
+        c.fillStyle=rnd()<.48?'rgba(246,239,225,'+a+')':'rgba(42,40,40,'+a+')';c.fillRect(x,y,s,s);
+      }
+    });
+    t.repeat.set(1/(sokkel?4.8:5.7),1/(sokkel?2.35:3.55));return t;
+  }
+  function sten(col,extra={}) {
+    const m=toon(col,extra);
+    // Warm uplighting restricted to the stone surfaces facing Slotspladsen.
+    // No additional realtime lights or shadow passes.
+    m.onBeforeCompile=sh=>{
+      sh.uniforms.uSlotsLys=lys;
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSlotsSten;')
+        .replace('#include <project_vertex>','#include <project_vertex>\nvSlotsSten = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uSlotsLys;\nvarying vec3 vSlotsSten;')
+        .replace('#include <emissivemap_fragment>',[
+          '#include <emissivemap_fragment>',
+          '{ vec2 q = vSlotsSten.xz - vec2(47.05,-27.35);',
+          'float depth=dot(q,vec2(.841,-.541)); float along=dot(q,vec2(.541,.841));',
+          'float front=(1.0-smoothstep(3.0,12.0,abs(depth)))*(1.0-smoothstep(36.0,51.0,abs(along)));',
+          'float high=smoothstep(-.1,1.2,vSlotsSten.y)*(1.0-smoothstep(6.0,27.0,vSlotsSten.y));',
+          'float beam=.77+.23*cos(along*.68);',
+          'float gate=(1.0-smoothstep(2.0,7.0,abs(along)))*(1.0-smoothstep(8.0,17.0,vSlotsSten.y))*smoothstep(-.1,1.2,vSlotsSten.y);',
+          'totalEmissiveRadiance += vec3(.30,.177,.075)*uSlotsLys*front*(high*beam+.27*gate); }'
+        ].join('\n'));
+    };
+    m.customProgramCacheKey=()=> 'christiansborg-facade-uplight-1';
+    return m;
+  }
+  return {lys,granite:sten('#ffffff',{map:granit(false)}),base:sten('#ffffff',{map:granit(true)}),
+    trim:sten('#bdb7ae'),light:sten('#d0c9bd'),dark:sten('#8d877f')};
+})() : null;
 const PLASTER = '#e9e0cf';   // the light plaster of the wings (OpenStreetMap: ded8d3), a little warmer
 function partBlock(p) {
   const rc = p.rcol === '#46323c' ? COPPER : lit(p.rcol, 0.05);
-  const wallM = p.wall === '#9d908f' ? GRANITE : p.wall === '#ded8d3' ? tm(PLASTER) : tm(lit(p.wall)), roofM = tm(rc);
+  const wallM = p.wall === '#9d908f' ? (JULFACADE && p.h===38.6 ? JULFACADE.granite : GRANITE) : p.wall === '#ded8d3' ? tm(PLASTER) : tm(lit(p.wall)), roofM = tm(rc);
   if (!p.ring && p.wall === '#46323c') { const y0 = p.h - 4.6; box(1.5, 4.6, 1.5, GRANITE, p.x, y0, p.z, { edges: true }); box(1.9, 0.3, 1.9, tm(COPPER), p.x, p.h, p.z, { cast: false }); return; }   // chimneys
   if (!p.ring) { const y0 = Math.max(p.mh, p.h - 4), r = Math.max(0.5, p.r * 0.8); mesh(new THREE.CylinderGeometry(r, r, p.h - y0, 8), p.wall === '#46323c' ? tm(COPPER) : wallM, p.x, (p.h + y0) / 2, p.z, { edges: 40 }); return; }
   const sloped = p.roof && p.roof !== 'flat' && p.rh > 0.2, eave = sloped ? p.h - p.rh : p.h;
@@ -2193,7 +2247,7 @@ const PAV_SKIP = new Set([...PAVILIONS, ...PARTS.filter(p => !p.ring && p.h === 
 for (const p of PARTS) if(p!==COURT_PART&&!PAV_SKIP.has(p))partBlock(p);
 
 // Projecting stone surrounds keep the palace windows legible from the square without changing their glass.
-function palaceWindowSurround(kind, x, y, z, ry, w, h, mat) {
+function palaceWindowSurround(kind, x, y, z, ry, w, h, mat, detail = false) {
   const g = new THREE.Group();
   g.position.set(x + Math.sin(ry) * 0.07, 0, z + Math.cos(ry) * 0.07);
   g.rotation.y = ry; world.add(g);
@@ -2205,6 +2259,25 @@ function palaceWindowSurround(kind, x, y, z, ry, w, h, mat) {
     mesh(new THREE.TorusGeometry(w / 2 + 0.12, 0.11, 6, 16, Math.PI), mat, 0, y + h / 2 - rise, 0.09, { parent: g, cast: false });
     box(0.34, 0.35, 0.38, mat, 0, y + h / 2 - 0.2, 0.11, { parent: g, cast: false });
   } else box(w + 0.46, 0.2, 0.33, mat, 0, y + h / 2, 0.03, { parent: g, cast: false });
+  if(detail && JULFACADE){
+    const dark=JULFACADE.dark,light=JULFACADE.light;
+    box(w+.56,.12,.43,dark,0,foot-.28,.07,{parent:g,cast:false});
+    box(w+.52,.075,.46,light,0,foot-.13,.075,{parent:g,cast:false});
+    for(const s of [-1,1]){
+      box(.065,h-rise+.02,.14,dark,s*(w/2+.065),foot+.01,.13,{parent:g,cast:false});
+      box(.06,h-rise+.04,.105,light,s*(w/2+.205),foot,.18,{parent:g,cast:false});
+    }
+    if(!arch){
+      box(w+.54,.11,.44,light,0,y+h/2+.19,.07,{parent:g,cast:false});
+      box(w+.48,.07,.29,dark,0,y+h/2+.115,.08,{parent:g,cast:false});
+    }else{
+      for(let j=1;j<8;j++){
+        const a=j*Math.PI/8,rad=w/2+.12;
+        mesh(new THREE.BoxGeometry(.024,.20,.045),dark,Math.cos(a)*rad,y+h/2-rise+Math.sin(a)*rad,.199,{parent:g,rz:a-Math.PI/2,cast:false});
+      }
+      box(.39,.30,.40,light,0,y+h/2-.14,.13,{parent:g,cast:false});
+    }
+  }
 }
 
 // ---------------- the palace facade: granite from about 700 parishes all over Denmark, a rough granite base, pilasters,
@@ -2214,14 +2287,14 @@ function palaceWindowSurround(kind, x, y, z, ry, w, h, mat) {
   const main = PARTS.find(p => p.h === 38.6), r = main.ring;
   const GATES = [[47, -28], [-31.4, -45.7]], FT_DOOR = [27.4, 53.7];   // and Folketingets indgang toward Rigsdagsgården (built further down)   // Kongeporten (east, under the tower) and Dronningeporten (north)
   const ROWS = [[3.6, 2.4, 'rect'], [9.8, 3.8, 'arch'], [15.6, 3.0, 'rect'], [20.8, 2.3, 'rect']];
-  const stoneM = tm('#cfc6b9'), faceM = tm('#d8d0c4'), roofM = tm(COPPER), seamM = tm('#95644e');
+  const stoneM = JULFACADE?.trim || tm('#cfc6b9'), faceM = JULFACADE?.light || tm('#d8d0c4'), roofM = tm(COPPER), seamM = tm('#95644e');
   const seamGeo = new THREE.CylinderGeometry(0.055, 0.055, 1, 6), vertical = new THREE.Vector3(0, 1, 0);
   const seam = (a, b) => {
     const v = new THREE.Vector3().subVectors(b, a), m = mesh(seamGeo, seamM, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, { cast: false });
     m.scale.y = v.length(); m.quaternion.setFromUnitVectors(vertical, v.normalize());
   };
   const ext = (ring, y0, y1, mat) => { const g = new THREE.ExtrudeGeometry(shapeOf([ring]), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }); g.rotateX(-Math.PI / 2); return mesh(g, mat, 0, y0, 0, { edges: 25 }); };
-  ext(insetRing(r, -0.2), 0, 5.4, toon('#ffffff', { map: TX.granBase }));   // the rough base
+  ext(insetRing(r, -0.2), 0, 5.4, JULFACADE?.base || toon('#ffffff', { map: TX.granBase }));   // the rough base
   ext(insetRing(r, -0.35), 5.4, 5.9, stoneM);                                // a band over the base
   ext(insetRing(r, -0.22), 12.35, 12.61, stoneM);                             // courses between the window floors
   ext(insetRing(r, -0.22), 18.15, 18.41, stoneM);
@@ -2230,6 +2303,7 @@ function palaceWindowSurround(kind, x, y, z, ry, w, h, mat) {
   const cap = prismGeo([[-1.05, 0], [1.05, 0], [0, 0.95]], 2.3);
   for (const e of edgesOf(r)) {
     if (e.len < 6) continue;
+    const front = !!JULFACADE && e.nx > .65 && e.nz < -.2 && e.mx > 0;
     const n = Math.max(1, Math.floor((e.len - 3) / 4.8)), at = t => [e.a[0] + (e.b[0] - e.a[0]) * t, e.a[1] + (e.b[1] - e.a[1]) * t];
     for (let k = 0; k <= n; k++) {
       const [x, z] = at(k / n);
@@ -2237,6 +2311,10 @@ function palaceWindowSurround(kind, x, y, z, ry, w, h, mat) {
         box(0.8, 19.5, 0.35, stoneM, x + e.nx * 0.12, 5.9, z + e.nz * 0.12, { ry: e.ry, cast: false });   // pilasters between the bays
         box(1.18, 0.38, 0.55, stoneM, x + e.nx * 0.23, 5.85, z + e.nz * 0.23, { ry: e.ry, cast: false });
         box(1.18, 0.5, 0.55, stoneM, x + e.nx * 0.23, 24.75, z + e.nz * 0.23, { ry: e.ry, cast: false });
+        if(front){
+          for(const [w,h,d,y,o] of [[1.02,.16,.49,6.20,.20],[.93,.17,.42,6.38,.16],[.99,.23,.48,24.45,.19],[1.24,.15,.61,25.24,.25]])
+            box(w,h,d,JULFACADE.light,x+e.nx*o,y,z+e.nz*o,{ry:e.ry,cast:false});
+        }
       }
       if (k === n) continue;
       const [cx, cz] = at((k + 0.5) / n), gate = GATES.some(([gx, gz]) => Math.hypot(cx - gx, cz - gz) < 4.5), ft = Math.hypot(cx - FT_DOOR[0], cz - FT_DOOR[1]) < 5.5, pm = Math.hypot(cx+56.0092,cz+30.0143)<5.5;
@@ -2244,7 +2322,7 @@ function palaceWindowSurround(kind, x, y, z, ry, w, h, mat) {
         const o = y < 5.4 ? 0.29 : WOFF, w = kind === 'arch' ? 1.8 : 1.6;
         const wx = cx + e.nx * o, wz = cz + e.nz * o;
         addWin(kind, wx, y, wz, e.ry, w, h, 0.6);
-        if (e.len > 18) palaceWindowSurround(kind, wx, y, wz, e.ry, w, h, stoneM);
+        if (e.len > 18 || front) palaceWindowSurround(kind, wx, y, wz, e.ry, w, h, stoneM, front);
       }
       if (!gate && !ft && !pm) mesh(head, faceM, cx + e.nx * 0.24, 5.05, cz + e.nz * 0.24, { ry: e.ry, cast: false });   // a famous Dane looks down
       if (k % 2 === 0) {   // a dormer in the roof over every other bay
@@ -2270,18 +2348,86 @@ function palaceWindowSurround(kind, x, y, z, ry, w, h, mat) {
     for (const e of edgesOf(r)) { const d = segDist(gx, gz, e.a[0], e.a[1], e.b[0], e.b[1]); if (d < bd) { bd = d; best = e; } }
     const e = best, ex = e.b[0] - e.a[0], ez = e.b[1] - e.a[1], t = Math.max(0, Math.min(1, ((gx - e.a[0]) * ex + (gz - e.a[1]) * ez) / (e.len * e.len)));
     const px = e.a[0] + ex * t, pz = e.a[1] + ez * t;
-    addWin('doorArch', px + e.nx * 0.29, 3.9, pz + e.nz * 0.29, e.ry, 4.2, 7.8, 0.3);
+    const konge = !!JULFACADE && gx===47 && gz===-28;
+    if(!konge) addWin('doorArch', px + e.nx * 0.29, 3.9, pz + e.nz * 0.29, e.ry, 4.2, 7.8, 0.3);
     const g = new THREE.Group(); g.position.set(px, 0, pz); g.rotation.y = e.ry; world.add(g);
+    if(konge){
+      // A paneled double door with a luminous fanlight, using the existing opening.
+      const draw=(c,W,H,mask)=>{
+        // Match the physical semicircle (radius 2.1 m in a 7.8 m opening).
+        const cy=H*2.1/7.8,split=cy+12;
+        c.clearRect(0,0,W,H);c.save();c.beginPath();c.moveTo(0,H);c.lineTo(0,cy);c.ellipse(W/2,cy,W/2,cy,0,Math.PI,0);c.lineTo(W,H);c.closePath();c.clip();
+        c.fillStyle=mask?'#000':'#2f2825';c.fillRect(0,0,W,H);
+        const fan=c.createLinearGradient(0,0,W*.6,split);
+        fan.addColorStop(0,mask?'#fff':'#fff0c4');fan.addColorStop(1,mask?'#bbb':'#ae8950');
+        c.fillStyle=fan;c.fillRect(5,3,W-10,split-6);c.strokeStyle=mask?'#000':'#40362c';c.lineWidth=7;
+        for(let i=0;i<=6;i++){
+          const a=Math.PI+i*Math.PI/6;c.beginPath();c.moveTo(W/2,cy+4);c.lineTo(W/2+Math.cos(a)*(W/2),cy+Math.sin(a)*cy);c.stroke();
+        }
+        c.beginPath();c.ellipse(W/2,cy,W*.27,cy*.54,0,Math.PI,0);c.stroke();
+        c.fillStyle=mask?'#000':'#4c3b2d';c.fillRect(0,split-5,W,11);
+        for(let leaf=0;leaf<2;leaf++){
+          const x=leaf*W/2+6,w=W/2-12;
+          c.fillStyle=mask?'#000':'#514133';c.fillRect(x,split+5,w,H-split-9);
+          for(let row=0;row<3;row++){
+            const y=split+15+row*(H-split-18)/3,h=(H-split-18)/3-10;
+            c.fillStyle=mask?'#000':'#79634c';c.fillRect(x+7,y,w-14,h);
+            c.fillStyle=mask?'#000':'#392f29';c.fillRect(x+12,y+5,w-24,h-10);
+            if(!mask){c.fillStyle='#594637';c.fillRect(x+16,y+9,w-32,h-18);c.strokeStyle='rgba(191,158,112,.25)';c.lineWidth=1;c.strokeRect(x+16,y+9,w-32,h-18);}
+          }
+        }
+        if(!mask){
+          c.fillStyle='#bd9a57';for(const x of [W/2-13,W/2+7]){c.fillRect(x,split+(H-split)*.53,6,20);c.beginPath();c.arc(x+3,split+(H-split)*.53+4,5,0,Math.PI*2);c.fill();}
+        }
+        c.restore();
+      };
+      const tex=ctex(256,512,(c,W,H)=>draw(c,W,H,false),{wrap:false}),mask=ctex(256,512,(c,W,H)=>draw(c,W,H,true),{wrap:false,srgb:false});
+      const dm=toon('#ffffff',{map:tex,alphaTest:.5,emissiveMap:mask,emissive:'#ffce82',emissiveIntensity:0});nightMats.push(dm);
+      mesh(new THREE.PlaneGeometry(4.2,7.8),dm,0,3.9,.31,{parent:g,cast:false});
+      const light=JULFACADE.light,dark=JULFACADE.dark;
+      for(const s of [-1,1]){
+        box(.37,5.7,.34,stoneM,s*2.28,0,.39,{parent:g,cast:false});
+        box(.11,5.7,.12,light,s*2.12,0,.56,{parent:g,cast:false});
+        box(.51,.21,.43,light,s*2.28,5.56,.43,{parent:g,cast:false});
+        box(.50,.28,.46,dark,s*2.28,0,.43,{parent:g,cast:false});
+      }
+      mesh(new THREE.TorusGeometry(2.27,.20,8,32,Math.PI),stoneM,0,5.70,.47,{parent:g,cast:false});
+      mesh(new THREE.TorusGeometry(2.47,.07,6,32,Math.PI),light,0,5.70,.45,{parent:g,cast:false});
+      for(let j=1;j<14;j++){
+        const a=j*Math.PI/14;
+        mesh(new THREE.BoxGeometry(.027,.34,.055),dark,Math.cos(a)*2.27,5.70+Math.sin(a)*2.27,.676,{parent:g,rz:a-Math.PI/2,cast:false});
+      }
+      box(.53,.43,.48,light,0,7.75,.46,{parent:g,cast:false});
+    }
     for (const lx of [-4.6, -3.3, 3.3, 4.6]) {
       box(1.2, 0.7, 1.2, stoneM, lx, 0, 1.0, { parent: g, edges: true });
-      mesh(new THREE.CylinderGeometry(0.42, 0.48, 8.9, 14), stoneM, lx, 0.7 + 4.45, 1.0, { parent: g });
+      mesh(new THREE.CylinderGeometry(0.42, 0.48, 8.9, konge?20:14), stoneM, lx, 0.7 + 4.45, 1.0, { parent: g });
       box(1.1, 0.4, 1.1, stoneM, lx, 9.6, 1.0, { parent: g, cast: false });
+      if(konge){
+        const light=JULFACADE.light,dark=JULFACADE.dark;
+        for(const [rad,h,y,m] of [[.55,.14,.71,light],[.50,.12,.88,dark],[.52,.11,1.01,light],[.45,.14,9.25,light],[.49,.12,9.42,dark],[.54,.12,9.53,light]])
+          mesh(new THREE.CylinderGeometry(rad,rad,h,16),m,lx,y,1,{parent:g,cast:false});
+        box(1.15,.12,1.15,light,lx,9.90,1,{parent:g,cast:false});
+      }
     }
     box(11.2, 1.2, 1.9, stoneM, 0, 10.0, 0.85, { parent: g, edges: true });
     box(11.8, 0.3, 2.7, stoneM, 0, 11.2, 1.25, { parent: g, edges: true });
     const bal = toon('#cfc6b9', { map: TX.balu, alphaTest: 0.5, side: THREE.DoubleSide });
-    const fr = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 0.95), bal); fr.position.set(0, 11.98, 2.5); g.add(fr);
-    for (const s of [-1, 1]) { const sd = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.95), bal); sd.position.set(s * 5.75, 11.98, 1.3); sd.rotation.y = Math.PI / 2; g.add(sd); }
+    if(!konge){
+      const fr = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 0.95), bal); fr.position.set(0, 11.98, 2.5); g.add(fr);
+      for (const s of [-1, 1]) { const sd = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.95), bal); sd.position.set(s * 5.75, 11.98, 1.3); sd.rotation.y = Math.PI / 2; g.add(sd); }
+    }else{
+      // Profiled 3D balusters replace the flat balcony texture.
+      const geo=new THREE.LatheGeometry([[.16,0],[.16,.09],[.10,.14],[.085,.27],[.135,.44],[.10,.62],[.075,.77],[.14,.85],[.16,.95]].map(p=>new THREE.Vector2(...p)),8);
+      for(let i=0;i<25;i++)mesh(geo,stoneM,-5.52+i*.46,11.50,2.50,{parent:g,cast:false});
+      for(const s of [-1,1]){
+        for(let i=0;i<5;i++)mesh(geo,stoneM,s*5.75,11.50,.46+i*.43,{parent:g,cast:false});
+        box(.3,.16,2.5,JULFACADE.light,s*5.75,12.45,1.25,{parent:g,cast:false});
+        box(.36,.16,2.5,JULFACADE.dark,s*5.75,11.5,1.25,{parent:g,cast:false});
+        box(.35,.95,.35,stoneM,s*5.75,11.5,2.5,{parent:g,cast:false});
+      }
+      for(const [w,y,h,d] of [[11.3,9.97,.16,2.10],[11.5,10.96,.14,2.15],[11.8,11.23,.12,2.76]])box(w,h,d,JULFACADE.light,0,y,.93,{parent:g,cast:false});
+    }
     box(11.8, 0.16, 0.3, stoneM, 0, 12.45, 2.5, { parent: g, cast: false });
     crownAt(g, 0, 12.9, 0.35, 0.6);
     for (const lx of [-4.6, -3.3, 3.3, 4.6]) colCirc(px + e.nz * lx + e.nx * 1.0, pz - e.nx * lx + e.nz * 1.0, 0.55, 9.6);   // she walks round the columns
@@ -4550,6 +4696,7 @@ function applyEvening() {
   cloudMat.color.lerpColors(DAY.cloud, EVE.cloud, ev); cloudMat.emissive.copy(cloudMat.color);
   sunSprite.material.color.lerpColors(DAY.sunC, EVE.sunC, ev);
   for (const m of nightMats) m.emissiveIntensity = ev * 1.05;
+  if (JULFACADE) JULFACADE.lys.value=ev;
   if (KALDATA?.spil === 'huer') for (const w of Object.values(WINMAT)) w.lit.emissiveIntensity = ev * 1.38;
   M.bulb.color.lerpColors(BULB_DAY, BULB_EVE, ev);
   if (GLOW_MAT) GLOW_MAT.opacity = ev * (KALDATA?.spil === 'huer' ? 1 : 0.9); for (const s of glows) s.visible = ev > 0.01;
