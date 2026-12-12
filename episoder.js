@@ -14,6 +14,9 @@
 //  10. Slotsholmskanalen: en nisse padler frem og tilbage i en rød kajak under Højbro og vinker til Ida
 //  11. Pladsen ved Thorvaldsens Museum: et julemarked med 14 boder, et juletræ, ståborde med gløgg og masser af mennesker
 //  12. Slotspladsen foran slottets hovedindgang: en mandelbod og en gløggbod side om side med et juletræ imellem
+//  13. Slotspladsen nord for faren: et juletræssalg med stativ, savbuk, nettemaskine og en tændt olietønde
+//  14. Slotspladsen vest for statuen: to nisser, der skubber en alt for stor snebold og giver slip, når Ida kommer
+//  15. Slotspladsen øst for statuen: et luciaoptog på otte børn med lys, der går langsomt rundt i en oval
 //
 // index.html kalder episoder(...) én gang i KALENDER-blokken og derefter update(dt, t, pos, ude) i hver frame.
 // Ydelse: alle figurer er bagt til få meshes (menneske() i index.html), geometri og materialer deles, hver scene vises
@@ -2020,6 +2023,363 @@ export function episoder(H) {
       for (let n = 0; n < 2; n++) { const kk = (t * 0.45 + n / 2) % 1;   // de to glas på ståbordet
         k = sat(k, 0.34 + n * 0.32 + Math.sin(t * 1.9 + n * 3) * 0.03 * kk, 1.24 + kk * 0.34, 2.78 + n * 0.22, Math.sin(kk * Math.PI) * 0.14); }
       while (k < ND) k = sat(k, 0, -9, 0, 0);
+      dGeo.attributes.position.needsUpdate = true; dGeo.attributes.color.needsUpdate = true;
+    };
+  });
+
+  // ---------------------------------------------------------------- 13. Juletræssalget på Slotspladsen
+  // Et stativ af brædder med femten grantræer stillet op mod sig, en bunke afsavede grene i sneen, en savbuk med en
+  // stamme på, en nettemaskine med orange tragt og en olietønde, der er tændt op i, så der er lys og varme.
+  // Sælgeren saver enden af stammen, retter sig op og tramper i sneen. Når Ida kommer, løfter han i stedet et træ op
+  // og drejer det langsomt rundt, som når man skal se, om det er fyldt hele vejen rundt. En kunde står og kigger med,
+  // lægger hovedet på skrå og peger.
+  // Det ligger lige nord for faren, der slæber på det alt for store træ, så det ser ud, som om han kommer derfra.
+  // Ydelse: træerne og stativet bliver lagt sammen til få meshes, ilden er sprites, og røgen er ét punktsæt.
+  scene(88, -29, Math.PI, (g, e) => {
+    const GRAN = '#1f5a37', GRANM = '#17422a', TRAE = '#7a4f2e', MTRAE = '#4a3323', JERN = '#3a3c40';
+    const ORANGE = '#d86a1c', ROD = '#b3262a', HVID = '#f4f1ea', MESSING = '#d9b25a';
+    const B = (farve, x, y, z, sx, sy, sz, skyg = true) => stk(G.kasse, tm(farve), g, x, y, z, sx, sy, sz, skyg);
+    const C = (farve, x, y, z, r, h, skyg = true) => stk(G.cyl, tm(farve), g, x, y, z, r, h, r, skyg);
+
+    // ---- stativet af brædder, som træerne står op ad
+    for (const s of [-1, 1]) {
+      B(MTRAE, s * 3.15, 0.78, -0.5, 0.12, 1.56, 0.12);
+      B(MTRAE, s * 2.75, 0.52, -0.1, 0.1, 0.1, 0.95).rotation.x = -0.72;
+    }
+    B(MTRAE, 0, 1.48, -0.5, 6.5, 0.11, 0.13);
+    B(MTRAE, 0, 0.92, -0.52, 6.5, 0.08, 0.1);
+    B(MTRAE, 0, 0.07, -0.12, 6.4, 0.14, 0.8);      // bundbrættet, træerne står på
+    // ---- femten træer stillet op mod stativet, i forskellig højde og fylde
+    for (let i = 0; i < 15; i++) {
+      const x = -2.95 + i * 0.42, h = 1.9 + ((i * 7) % 5) * 0.22, br = 0.42 + ((i * 3) % 4) * 0.05;
+      const lu = (i % 2 ? 1 : -1) * 0.05;
+      C(MTRAE, x, 0.3, 0.02, 0.055, 0.5, false);
+      for (let k = 0; k < 3; k++) { const r = br * (1 - k * 0.22), kh = h * 0.46;
+        const t = stk(G.kegle, tm(k === 2 ? GRANM : GRAN), g, x - (0.26 + k * 0.1) * 0.0, 0.62 + k * h * 0.27, 0.02 - (0.62 + k * h * 0.27 - 0.62) * 0.3, r, kh, r);
+        t.rotation.set(0.3, lu, 0);
+      }
+    }
+    // ---- bunken af afsavede grene og en stak net i sneen
+    for (let i = 0; i < 7; i++) { const a = i * 1.9;
+      stk(G.kegle, tm(GRANM), g, -3.9 + Math.cos(a) * 0.4, 0.12 + (i % 3) * 0.08, 1.0 + Math.sin(a) * 0.35, 0.16, 0.6, 0.16, false).rotation.set(1.5, a, 0.3); }
+    // ---- savbukken med en stamme på
+    for (const sz of [-0.3, 0.3]) for (const s of [-1, 1]) B(TRAE, 2.5 + s * 0.26, 0.3, 1.5 + sz, 0.08, 0.64, 0.08).rotation.z = s * 0.38;
+    B(TRAE, 2.5, 0.58, 1.5, 0.74, 0.07, 0.72, false);
+    C(MTRAE, 2.5, 0.68, 1.5, 0.11, 1.5).rotation.z = Math.PI / 2;
+    for (let i = 0; i < 4; i++) stk(G.kegle, tm(GRANM), g, 3.35, 0.14, 1.3 + i * 0.12, 0.1, 0.34, 0.1, false).rotation.set(1.5, i * 1.2, 0);
+    // ---- nettemaskinen med den orange tragt, som træerne bliver trukket igennem
+    for (const s of [-1, 1]) B(JERN, -2.3 + s * 0.34, 0.42, 1.6, 0.07, 0.84, 0.07);
+    B(JERN, -2.3, 0.84, 1.6, 0.85, 0.07, 0.3, false);
+    { const tr = stk(G.kegle, tm(ORANGE), g, -2.3, 1.16, 1.6, 0.42, 0.6, 0.42); tr.rotation.x = Math.PI / 2; }
+    C(ORANGE, -2.3, 1.16, 1.32, 0.17, 0.3, false).rotation.x = Math.PI / 2;
+    // ---- olietønden, der er tændt op i, så der er lys og varme ved boden
+    C(JERN, 0.9, 0.44, 2.5, 0.37, 0.88);
+    for (const y of [0.22, 0.66]) stk(new THREE.TorusGeometry(0.375, 0.03, 4, 14), tm('#2a2c30'), g, 0.9, y, 2.5, 1, 1, 1, false).rotation.x = Math.PI / 2;
+    const flammer = [];
+    for (let i = 0; i < 5; i++) { const a = i * 1.26;
+      const f = stk(G.kegle, tm(i % 2 ? '#ff8a2b' : '#ffd05a'), g, 0.9 + Math.cos(a) * 0.14, 1.02, 2.5 + Math.sin(a) * 0.14, 0.11, 0.42, 0.11, false);
+      f.userData.fri = true; flammer.push({ f, a }); }
+    const baal = new THREE.Sprite(glodMat('#ff9a3c', 0.8)); baal.position.set(0.9, 1.0, 2.5); baal.scale.setScalar(1.7); g.add(baal);
+    // ---- skiltet over stativet
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const c = cv.getContext('2d');
+    c.fillStyle = '#f4efe2'; c.fillRect(0, 0, 1024, 256);
+    c.strokeStyle = GRAN; c.lineWidth = 14; c.strokeRect(12, 12, 1000, 232);
+    c.fillStyle = GRAN; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '800 118px Georgia, serif'; c.fillText('JULETRÆER', 512, 132, 900);
+    const sTex = new THREE.CanvasTexture(cv); sTex.anisotropy = 4; if ('colorSpace' in sTex) sTex.colorSpace = THREE.SRGBColorSpace;
+    const sMat = new THREE.MeshBasicMaterial({ map: sTex }); sMat.userData.sne = true;
+    { const sg = new THREE.PlaneGeometry(2.3, 0.56); const sm = new THREE.Mesh(sg, sMat);
+      sm.position.set(0, 2.78, -0.42); sm.userData.fri = true; g.add(sm); }
+    B(MTRAE, 0, 2.78, -0.5, 2.5, 0.68, 0.08);
+    for (const s of [-1, 1]) B(MTRAE, s * 0.9, 1.98, -0.5, 0.09, 1.0, 0.09, false);
+
+    colCirc(...e.ver(0, -0.3), 3.4, 2.4);
+    colCirc(...e.ver(2.5, 1.5), 0.8, 0.9);
+    colCirc(...e.ver(-2.3, 1.6), 0.6, 1.4);
+    colCirc(...e.ver(0.9, 2.5), 0.5, 1.0);
+
+    // ---- sælgeren bag savbukken og en kunde, der kigger på træerne
+    const HV = '#f4f1ea';
+    const sav = (sh, part, m, el) => { part(new THREE.BoxGeometry(0.5, 0.11, 0.016), m('#c9ccd2'), el, 0, -0.42, 0.14, 0); part(new THREE.BoxGeometry(0.1, 0.07, 0.05), m(MTRAE), el, -0.22, -0.42, 0.14, 0); };
+    const saelger = placer(demonstrant({ coat: '#2b4f3a', trousers: '#2b2f36', skin: '#c98d62', hair: '#4a3a2a', hairStyle: 'kort', scale: 1.04,
+      hue: [strikhue(ROD, HV, HV, MESSING)], ansigt: [skaeg('#4a3a2a', false), kinder()],
+      toej: [forklaede('#d9cdb6', MTRAE), lommer('#234233', 1.0), halstoerklaede(MESSING, '#2b4f3a')],
+      vanter: ['#3a2a20'], stoevle: ['#2a1d14'], arm: [null, sav], boej: [1.0, 0.7] }), g, 2.45, 2.45, 0.1);
+    const kunde = placer(demonstrant({ coat: '#5a3a6a', trousers: '#2b2a30', skin: '#f4d2b8', hair: '#8a6a4a', kvinde: true, long: true, hairStyle: 'bob', scale: 0.97, ben: -1,
+      hue: [pelshue('#4a3a2c', '#d9cdb6')], ansigt: [kinder()], toej: [knapper(MESSING, [0.9, 1.04, 1.18, 1.32]), halstoerklaede(ROD, HV)],
+      vanter: [HVID, ROD], stoevle: ['#2a1d14', '#e8dcc6'], boej: [1.0, 1.0] }), g, -0.9, 2.3, 0.35);
+    for (const [x, z] of [[2.45, 2.45], [-0.9, 2.3]]) colCirc(...e.ver(x, z), 0.4, 2.0);
+
+    // ---- det træ, sælgeren løfter op og drejer rundt
+    const loeft = new THREE.Group(); loeft.position.set(1.5, 0, 1.9); loeft.visible = false; loeft.userData.fri = true; g.add(loeft);
+    stk(G.cyl, tm(MTRAE), loeft, 0, 0.22, 0, 0.06, 0.44, 0.06, false);
+    for (let k = 0; k < 3; k++) { const r = 0.5 * (1 - k * 0.22); stk(G.kegle, tm(k === 2 ? GRANM : GRAN), loeft, 0, 0.75 + k * 0.6, 0, r, 1.0, r, false); }
+
+    // ---- røgen fra tønden
+    const ND = lav ? 5 : 8, dPos = new Float32Array(ND * 3), dFarve = new Float32Array(ND * 4);
+    for (let i = 0; i < ND; i++) dFarve.set([0.86, 0.86, 0.88, 0], i * 4);
+    const dGeo = new THREE.BufferGeometry(); dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3)); dGeo.setAttribute('color', new THREE.BufferAttribute(dFarve, 4));
+    const roeg = new THREE.Points(dGeo, new THREE.PointsMaterial({ size: 0.9, map: TX.glow, transparent: true, depthWrite: false, vertexColors: true }));
+    roeg.frustumCulled = false; roeg.userData.fri = true; g.add(roeg);
+    let savT = 0, raabt = false;
+
+    return (t, dt, pos) => {
+      const dI = Math.hypot(pos.x - e.x, pos.z - e.z), naer = dI < 11;
+      const vol = Math.max(0, 1 - dI / 18) ** 1.6;
+      // ilden blafrer, og der ryger fra tønden
+      baal.material.opacity = 0.62 + Math.sin(t * 6.3) * 0.1 + Math.sin(t * 11.9) * 0.07;
+      baal.scale.setScalar(1.6 + Math.sin(t * 4.7) * 0.14);
+      for (const [i, fl] of flammer.entries()) { fl.f.scale.y = 0.34 + Math.abs(Math.sin(t * (5 + i) + fl.a)) * 0.22; fl.f.rotation.z = Math.sin(t * 3 + i) * 0.14; }
+      for (let n = 0; n < ND; n++) { const k = (t * 0.22 + n / ND) % 1;
+        dPos[n * 3] = 0.9 + Math.sin(k * 5 + n * 2) * 0.3 * k; dPos[n * 3 + 1] = 1.2 + k * 2.4; dPos[n * 3 + 2] = 2.5 + k * 0.3;
+        dFarve[n * 4 + 3] = Math.sin(k * Math.PI) * 0.16; }
+      dGeo.attributes.position.needsUpdate = true; dGeo.attributes.color.needsUpdate = true;
+      // sælgerens runde: saver, retter sig op og tramper, og løfter et træ op, når Ida er tæt på
+      const T = 11, tt = t % T;
+      const saver = ramp(tt, 0.3, 0.8) * (1 - ramp(tt, 4.4, 4.9));
+      const tramp = ramp(tt, 5.1, 5.4) * (1 - ramp(tt, 6.3, 6.7));
+      const viser = Math.max(ramp(tt, 7.0, 7.6) * (1 - ramp(tt, 10.4, 10.9)), naer ? 0.85 : 0);
+      if (vol > 0.03 && H.sus && saver > 0.4) { savT -= dt; if (savT <= 0) { savT = 0.42; H.sus(0.35, 0.02 * vol, 1700, 1.4, 1400); } }
+      if (dI < 8 && !raabt) { raabt = true; H.toast?.('Lige skåret i morges. Rødgran til 250, nordmannsgran til 400, og net er med i prisen.'); }
+      if (dI > 16) raabt = false;
+      const sx = Math.sin(t * 7.5) * saver;
+      saelger.arms[1].rotation.x = lerp(lerp(-0.9 + sx * 0.3, -0.6, tramp), -0.25, viser);   // saven hænger ned, mens han viser træet frem
+      saelger.arms[1].rotation.z = lerp(0.2 + sx * 0.1, 0.18, viser);
+      saelger.arms[0].rotation.x = lerp(lerp(-1.0, -0.5, tramp), -1.75, viser);
+      saelger.arms[0].rotation.z = lerp(-0.2, 0.26, viser);
+      saelger.g.rotation.x = 0.1 + saver * 0.28 - viser * 0.1;
+      saelger.g.position.y = tramp * Math.max(0, Math.sin(t * 7)) * 0.05;
+      saelger.root.rotation.y = 0.1 + viser * 0.9;
+      saelger.head.rotation.set(lerp(0.35 * saver, -0.1, viser), Math.sin(t * 0.4) * 0.2 - viser * 0.35, 0);
+      // træet bliver løftet op og drejet langsomt rundt
+      loeft.visible = viser > 0.02;
+      if (loeft.visible) { loeft.position.set(1.72, 0.1 + viser * 0.78, 2.3); loeft.rotation.y = t * 0.8; loeft.rotation.z = (1 - viser) * 0.6 - 0.07 + Math.sin(t * 1.6) * 0.03; loeft.scale.setScalar(0.9 + viser * 0.08); }
+      // kunden lægger hovedet på skrå, peger og flytter vægten
+      const peger = Math.max(0, Math.sin(t * 0.27)) ** 3;
+      kunde.g.rotation.z = Math.sin(t * 0.8) * 0.03; kunde.g.position.x = Math.sin(t * 0.8) * 0.012;
+      kunde.arms[1].rotation.x = lerp(-0.35, -1.6, peger); kunde.arms[1].rotation.z = lerp(0.1, -0.25, peger);
+      kunde.arms[0].rotation.x = -0.3;
+      kunde.head.rotation.set(-0.12 + Math.sin(t * 0.5) * 0.06, -0.5 + Math.sin(t * 0.31) * 0.45, 0.22 * Math.sin(t * 0.37));
+      kunde.root.rotation.y = 0.35 + (naer ? Math.sin(t * 0.3) * 0.2 : 0);
+    };
+  });
+
+  // ---------------------------------------------------------------- 14. De to nisser og den alt for store snebold
+  // To nisser skubber en snebold, der er blevet for stor. De læner sig ind i den med begge arme og flytter den en lille
+  // smule for hvert ryk, og bag den ligger et bredt spor i sneen. Bolden har grå klatter og et par kviste siddende i sig,
+  // så man kan se, at den ruller.
+  // Når Ida kommer tæt på, giver de slip og vinker. Bolden triller langsomt tilbage over tæerne på dem, og de hopper
+  // bagud. Så tager de fat igen.
+  // Ydelse: bolden og sporet er få meshes, og de to nisser bruger de samme figurer som resten af spillet.
+  scene(74, -32, 0.6, (g, e) => {
+    const HV = '#f4f1ea', SNE = '#eff3f8', SKYGGE = '#dde4ee', KVIST = '#4a3323';
+    // ---- sporet, bolden har trykket i sneen
+    stk(G.kasse, tm(SKYGGE), g, 0.2, 0.012, 0, 7.2, 0.022, 1.62, false);          // den trykkede rende, næsten i flugt med sneen
+    for (const s of [-1, 1]) for (let i = 0; i < 14; i++)                           // volden af sne langs begge sider
+      stk(G.kugle, M.sne, g, -3.2 + i * 0.52, 0.05, s * (0.84 + (i % 3) * 0.04), 0.3, 0.09, 0.13, false);
+    for (let i = 0; i < 9; i++) stk(G.lilleKugle, M.sne, g, -3.1 + i * 0.75, 0.05, (i % 2 ? 1 : -1) * (0.45 + (i % 3) * 0.1), 0.1, 0.06, 0.1, false);
+
+    // ---- snebolden: en stor kugle med grå klatter, et par kviste og en enkelt sten
+    const RB = 0.88;
+    const bold = new THREE.Group(); bold.position.set(0, RB, 0); bold.userData.fri = true; g.add(bold);
+    stk(G.kugle, tm(SNE), bold, 0, 0, 0, RB, RB * 0.97, RB, false);
+    for (let i = 0; i < 7; i++) { const a = i * 2.39, b = Math.sin(i * 1.7) * 1.1, r = RB * 0.97;
+      const p = [Math.cos(b) * Math.cos(a) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(a) * r];
+      const kl = stk(G.kugle, tm(i % 3 ? SKYGGE : '#cfd8e4'), bold, ...p, 0.2 + (i % 3) * 0.06, 0.2, 0.08, false);
+      kl.lookAt(0, 0, 0); kl.rotateX(Math.PI / 2); }
+    for (const [a, b] of [[0.7, 0.5], [3.4, -0.6]]) { const r = RB * 0.9;
+      const kv = stk(G.cyl, tm(KVIST), bold, Math.cos(b) * Math.cos(a) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(a) * r, 0.022, 0.5, 0.022, false);
+      kv.lookAt(0, 0, 0); kv.rotateX(Math.PI / 2); }
+    stk(G.lilleKugle, tm('#6e7580'), bold, RB * 0.62, RB * 0.6, RB * 0.4, 0.075, 0.06, 0.075, false);
+    saml(bold);
+
+    // ---- de to nisser, der skubber
+    const nissehue = (farve, kant) => (g2, head, part, m) => {
+      part(new THREE.TorusGeometry(0.15, 0.04, 6, 18), m(kant), head, 0, 0.11, -0.01).rotation.x = Math.PI / 2;
+      const k = new THREE.Group(); k.position.set(0, 0.12, -0.01); k.rotation.x = -0.45; head.add(k);
+      part(new THREE.ConeGeometry(0.15, 0.34, 16), m(farve), k, 0, 0.17, 0);
+      const spids = new THREE.Group(); spids.position.set(0, 0.32, 0); spids.rotation.x = -0.9; k.add(spids);
+      part(new THREE.ConeGeometry(0.06, 0.22, 10), m(farve), spids, 0, 0.1, 0);
+      part(new THREE.SphereGeometry(0.055, 10, 8), m(kant), spids, 0, 0.22, 0);
+    };
+    const bygNisse = (frakke, hue, vante) => demonstrant({ coat: frakke, trousers: '#5a4a3a', skin: '#f2c6a4', hair: HV, bryn: '#e8e4da', hairStyle: 'kort', scale: 0.66,
+      grupper: f => [f.g, f.head, ...f.arms, ...f.hips],
+      hue: [nissehue(hue, HV)], ansigt: [skaeg(HV), kinder('#e98a80')],
+      toej: [halstoerklaede(hue, HV), baelte('#3a2a20', '#d9b25a', 1.08), knapper('#3a2a20', [0.98, 1.13, 1.28])],
+      vanter: [vante, HV], stoevle: ['#3a2a20'], boej: [1.0, 1.0] });
+    const n1 = placer(bygNisse('#7c838a', '#c22a2f', '#c22a2f'), g, -1.45, -0.6, Math.PI / 2);
+    const n2 = placer(bygNisse('#5a6a58', '#2f7f4a', '#2f7f4a'), g, -1.45, 0.6, Math.PI / 2);
+    const NISSER = [n1, n2];
+    colCirc(...e.ver(0, 0), 1.1, 1.8);
+    for (const z of [-0.6, 0.6]) colCirc(...e.ver(-1.45, z), 0.35, 1.3);
+
+    // ---- sneen, der ryger af bolden, når den ruller
+    const ND = lav ? 6 : 10, dPos = new Float32Array(ND * 3), dFarve = new Float32Array(ND * 4);
+    for (let i = 0; i < ND; i++) dFarve.set([1, 1, 1, 0], i * 4);
+    const dGeo = new THREE.BufferGeometry(); dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3)); dGeo.setAttribute('color', new THREE.BufferAttribute(dFarve, 4));
+    const fnug = new THREE.Points(dGeo, new THREE.PointsMaterial({ size: 0.14, map: TX.glow, transparent: true, depthWrite: false, vertexColors: true }));
+    fnug.frustumCulled = false; fnug.userData.fri = true; g.add(fnug);
+
+    let att = 0, bx = -1.4, sidst = -1.4, rul = 0, hopT = 9;
+    return (t, dt, pos) => {
+      const naer = Math.hypot(pos.x - e.x, pos.z - e.z) < 9;
+      const fA = att;
+      att += ((naer ? 1 : 0) - att) * (1 - Math.exp(-dt * 2.6));
+      if (att > 0.5 && fA <= 0.5) hopT = 0;
+      hopT += dt;
+      // rykkene: fire skub frem, og så glider bolden lidt tilbage igen
+      const T = 13, tt = t % T;
+      const skub = Math.max(0, Math.sin(tt * 1.5)) ** 2 * (1 - ramp(tt, 9.0, 9.6));
+      const frem = ramp(tt, 0.4, 9.0) * 2.9 - ramp(tt, 9.6, 12.4) * 2.9;
+      // når Ida kommer, giver de slip, og bolden triller tilbage over tæerne på dem
+      const maal = -1.4 + frem - att * 1.25;
+      bx += (maal - bx) * (1 - Math.exp(-dt * (att > 0.5 ? 1.6 : 6)));
+      const dx = bx - sidst; rul -= dx / RB; sidst = bx;
+      bold.position.set(bx, RB - 0.04, 0);
+      bold.rotation.set(0, 0, 0); bold.rotateZ(rul); bold.rotateX(Math.sin(bx * 0.7) * 0.05);
+      // nisserne følger bolden og læner sig ind i den, indtil de giver slip og vinker
+      for (const [i, n] of NISSER.entries()) {
+        const p = i * 1.7, hop = hopT < 1.6 ? Math.max(0, Math.sin(hopT * 5.4)) ** 2 * (1 - hopT / 1.6) : 0;
+        n.root.position.x = bx - 1.02 - att * 0.5 - hop * 0.18;
+        n.g.position.y = hop * 0.13;
+        n.g.rotation.x = lerp(-0.42 - skub * 0.14 + Math.sin(t * 1.3 + p) * 0.02, 0.06, att);
+        n.g.rotation.z = Math.sin(t * 1.1 + p) * 0.03 + att * Math.sin(t * 2.2 + p) * 0.03;
+        // armene: begge på bolden, og den ene op at vinke, når de har sluppet
+        const vink = att * (hopT < 7 ? 1 : 0.5);
+        n.arms[0].rotation.x = lerp(-1.42 + skub * 0.16, -2.5, vink);
+        n.arms[0].rotation.z = lerp(-0.16, -0.5 - Math.sin(t * 7 + p) * 0.35, vink);
+        n.arms[1].rotation.x = lerp(-1.42 + skub * 0.16, -0.5, vink);
+        n.arms[1].rotation.z = lerp(0.16, 0.3, vink);
+        // benene: det bagerste strakt ud, mens de skubber
+        n.hips[0].rotation.x = lerp(0.42 + skub * 0.22, 0.04, att);
+        n.hips[1].rotation.x = lerp(-0.2 - skub * 0.1, -0.04, att);
+        n.head.rotation.set(lerp(-0.3 - skub * 0.12, -0.12, att), lerp(0, (i ? -0.5 : 0.5) * (1 - att) + att * 0.35, 1), 0);
+      }
+      // sne, der ryger af bolden
+      const fart = Math.abs(dx);
+      for (let n = 0; n < ND; n++) { const k = (t * 0.7 + n / ND) % 1, a = n * 2.1;
+        dPos[n * 3] = bx - RB * 0.8 + Math.cos(a) * 0.3 * k;
+        dPos[n * 3 + 1] = 0.1 + k * 0.5;
+        dPos[n * 3 + 2] = Math.sin(a) * (0.5 + k * 0.4);
+        dFarve[n * 4 + 3] = Math.sin(k * Math.PI) * 0.3 * Math.min(1, fart * 25 + 0.12); }
+      dGeo.attributes.position.needsUpdate = true; dGeo.attributes.color.needsUpdate = true;
+    };
+  });
+
+  // ---------------------------------------------------------------- 15. Luciaoptoget over Slotspladsen
+  // Otte børn i lange hvide kjortler med røde bånd går langsomt i én række rundt om pladsen, hver med et lys i hænderne.
+  // Forrest går Lucia med en krans af lys i håret, og to af børnene har stjernedrengenes spidse hatte med en stjerne på.
+  // Lysene blafrer, ånden damper i kulden, og sneen falder gennem skinnet, så rækken er en lysstribe på den mørke plads.
+  // Når Ida kommer tæt på, drejer Lucia hovedet mod hende og løfter sit lys lidt. Rækken går roligt videre.
+  // De går i en lang oval øst for rytterstatuen, så de ikke kommer i vejen for faren med juletræet eller koret ved Tårnet.
+  // Ydelse: kjortlerne skjuler benene, så der er ingen gangbevægelse at regne på, kun en rolig vuggen. Flammerne er
+  // sprites, og al ånde er ét punktsæt.
+  scene(100, -30, 0, (g, e) => {
+    const HVID = '#f6f4ee', ROD = '#b3262a', GRAN = '#2f5f3a', MESSING = '#d9b25a', GULD = '#e8c268';
+    const RX = 9, RZ = 11, N = lav ? 6 : 8;
+
+    // den lange hvide kjortel med rødt bånd om livet og ned ad forsiden. Den dækker benene, så de bare vugger.
+    const kjortel = (baand) => (g2, head, part, m, foran) => {
+      part(new THREE.CylinderGeometry(0.21, 0.37, 1.3, 16), m(HVID), g2, 0, 0.84, 0).scale.z = ZF;
+      part(new THREE.CylinderGeometry(0.215, 0.215, 0.07, 16), m(HVID), g2, 0, 1.33, 0).scale.z = ZF;
+      part(BG(0.085, 0.86, 0.012), m(baand), g2, 0, 1.0, foran(1.0) + 0.03, 0);
+      part(new THREE.CylinderGeometry(0.3, 0.305, 0.075, 16), m(baand), g2, 0, 1.03, 0).scale.z = ZF;
+    };
+    // Lucias krans af gran med fire lys i
+    const lysekrone = (g2, head, part, m) => {
+      part(new THREE.TorusGeometry(0.165, 0.028, 6, 16), m(GRAN), head, 0, 0.115, -0.01).rotation.x = Math.PI / 2;
+      for (let i = 0; i < 4; i++) { const a = -0.78 + i * 0.52, x = Math.sin(a) * 0.15, z = Math.cos(a) * 0.15 - 0.01;
+        part(new THREE.CylinderGeometry(0.018, 0.018, 0.17, 6), m(HVID), head, x, 0.2, z);
+        part(new THREE.ConeGeometry(0.022, 0.055, 6), m('#ffcf7a'), head, x, 0.31, z);
+        const s = new THREE.Sprite(glodMat('#ffc46a', 0.9)); s.position.set(x, 0.31, z); s.scale.setScalar(0.3); head.add(s); }
+      for (let i = 0; i < 5; i++) { const a = 1.3 + i * 0.9; part(new THREE.SphereGeometry(0.03, 7, 5), m(ROD), head, Math.sin(a) * 0.16, 0.12, Math.cos(a) * 0.16 - 0.01); }
+    };
+    // stjernedrengens spidse hat med en guldstjerne på
+    const spidshat = (g2, head, part, m) => {
+      part(new THREE.ConeGeometry(0.17, 0.52, 14), m(HVID), head, 0, 0.36, -0.01);
+      part(new THREE.CylinderGeometry(0.175, 0.175, 0.035, 14), m(HVID), head, 0, 0.115, -0.01);
+      part(new THREE.OctahedronGeometry(0.075, 0), m(GULD), head, 0, 0.33, 0.14).scale.z = 0.3;
+    };
+    // lyset i hænderne, med en manchet og en lille flamme
+    const lys = (sh, part, m, el) => {
+      const h = holdGruppe(el, 0.06);
+      stk(new THREE.CylinderGeometry(0.06, 0.065, 0.022, 12), tm(MESSING), h, 0, 0.0, 0.03, 1, 1, 1, false).userData.fri = true;
+      stk(new THREE.CylinderGeometry(0.019, 0.019, 0.19, 8), tm(HVID), h, 0, 0.105, 0.03, 1, 1, 1, false).userData.fri = true;
+      stk(G.kegle, tm('#ffcf7a'), h, 0, 0.225, 0.03, 0.022, 0.06, 0.022, false).userData.fri = true;
+      const fl = new THREE.Sprite(glodMat('#ffc46a', 0.95)); fl.position.set(0, 0.225, 0.03); fl.scale.setScalar(0.42); h.add(fl);
+      const skaer = new THREE.Sprite(glodMat('#ffb45a', 0.4)); skaer.position.set(0, 0.2, 0.03); skaer.scale.setScalar(1.5); h.add(skaer);   // det bløde skær, så rækken kan ses på afstand
+      h.userData.flamme = fl;
+    };
+
+    // ---- de otte børn. Lucia forrest, så to stjernedrenge, og resten terner med lys.
+    const HUD = ['#f4d2b8', '#e9bd99', '#c98d62', '#7d4f36'], HAAR = ['#d9c08a', '#8a6a4a', '#3b2a20', '#b4612f'];
+    const BOERN = [];
+    for (let i = 0; i < N; i++) {
+      const lucia = i === 0, stjerne = i === 2 || i === 5;
+      const f = demonstrant({ coat: HVID, trousers: '#2b2a30', skin: HUD[i % 4], hair: HAAR[(i * 3) % 4], barn: !lucia,
+        kvinde: i % 2 === 0, long: i % 2 === 0, hairStyle: i % 2 === 0 ? 'lang' : 'kort', scale: lucia ? 0.98 : 0.9,
+        grupper: f2 => [f2.g, f2.head, ...f2.arms],
+        hue: [lucia ? lysekrone : stjerne ? spidshat : (g2, head, part, m) => { part(new THREE.TorusGeometry(0.155, 0.022, 5, 14), m(ROD), head, 0, 0.115, -0.01).rotation.x = Math.PI / 2; }],
+        ansigt: [kinder()], toej: [kjortel(ROD)], vanter: [HUD[i % 4]], stoevle: ['#2b2a30'],
+        arm: [null, lys], boej: [1.25, 1.3] });
+      placer(f, g, 0, 0, 0);
+      BOERN.push({ f, lucia });
+    }
+
+    // ---- ånden i kulden fra alle otte
+    const ND = N * 2, dPos = new Float32Array(ND * 3), dFarve = new Float32Array(ND * 4);
+    for (let i = 0; i < ND; i++) dFarve.set([0.95, 0.96, 0.99, 0], i * 4);
+    const dGeo = new THREE.BufferGeometry(); dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3)); dGeo.setAttribute('color', new THREE.BufferAttribute(dFarve, 4));
+    const aande = new THREE.Points(dGeo, new THREE.PointsMaterial({ size: 0.2, map: TX.glow, transparent: true, depthWrite: false, vertexColors: true }));
+    aande.frustumCulled = false; aande.userData.fri = true; g.add(aande);
+    const tw = new THREE.Vector3(), ida = new THREE.Vector3();
+    const sat = (k, w, a) => { g.worldToLocal(w); dPos[k * 3] = w.x; dPos[k * 3 + 1] = w.y; dPos[k * 3 + 2] = w.z; dFarve[k * 4 + 3] = a; };
+    const klem = (x, a) => Math.max(-a, Math.min(a, x));
+    const qA = new THREE.Quaternion(), qB = new THREE.Quaternion();
+    const lodret = (f, i) => {   // lyset står lodret i hånden, uanset hvordan armen står
+      const h = f.elbows[i].userData.hold; if (!h) return;
+      h.parent.updateWorldMatrix(true, false); h.parent.getWorldQuaternion(qA).invert(); f.root.getWorldQuaternion(qB);
+      h.quaternion.copy(qA.multiply(qB));
+    };
+    let vink = 0.6;
+
+    return (t, dt, pos) => {
+      vink += dt * 0.052;   // rækken går roligt rundt, cirka en halv meter i sekundet
+      ida.set(pos.x, g.position.y + 1.2, pos.z);
+      for (const [i, b] of BOERN.entries()) {
+        const a = vink - i * 0.17, x = RX * Math.cos(a), z = RZ * Math.sin(a);
+        const dx = -RX * Math.sin(a), dz = RZ * Math.cos(a);
+        const p = i * 1.9, skridt = t * 2.1 + p;
+        b.f.root.position.set(x, 0, z);
+        b.f.root.rotation.y = Math.atan2(dx, dz);
+        b.f.g.position.y = Math.abs(Math.sin(skridt)) * 0.016;
+        b.f.g.rotation.set(0.02, Math.sin(skridt) * 0.04, Math.sin(skridt) * 0.025);
+        // hænderne holder lyset foran brystet, og lyset står roligt
+        b.f.arms[1].rotation.set(-1.12 + Math.sin(skridt) * 0.02, 0, -0.3);
+        b.f.arms[0].rotation.set(-1.04 + Math.sin(skridt) * 0.02, 0, 0.4);
+        // blikket: ligeud, og Lucia drejer hovedet mod Ida, når hun er tæt på
+        let tY = Math.sin(t * 0.3 + p) * 0.1, tP = 0.04;
+        const dI = Math.hypot(pos.x - (e.x + x), pos.z - (e.z + z));
+        if (b.lucia && dI < 12) {
+          const k = 1 - dI / 12, vy = Math.atan2(pos.x - (e.x + x), pos.z - (e.z + z)) - b.f.root.rotation.y;
+          const vn = Math.atan2(Math.sin(vy), Math.cos(vy));
+          if (Math.abs(vn) < 1.5) tY = lerp(tY, vn, k);
+        }
+        b.f.head.rotation.set(tP, klem(tY, 1.0), Math.sin(t * 0.43 + p) * 0.03);
+        // flammen blafrer, og Lucia løfter sit lys lidt, når hun hilser
+        const h = b.f.elbows[1].userData.hold;
+        if (h) { const fl = h.userData.flamme;
+          if (fl) { fl.material.opacity = 0.8 + Math.sin(t * 8.3 + p * 3) * 0.12 + Math.sin(t * 14.1 + p) * 0.07;
+            fl.scale.setScalar(0.3 + Math.sin(t * 6.7 + p) * 0.04); }
+          if (b.lucia) b.f.arms[1].rotation.x -= (dI < 12 ? 1 - dI / 12 : 0) * 0.16;
+          lodret(b.f, 1);
+        }
+        // ånde i kulden
+        const kv = ((t * 0.3 + p * 0.3) % 1) * 2.3;
+        for (let n = 0; n < 2; n++) { const k2 = kv - n * 0.2;
+          if (k2 > 0 && k2 < 0.42) { b.f.head.localToWorld(tw.set(0, -0.07 - k2 * 0.05, 0.16 + k2 * 0.26)); tw.y += k2 * 0.05; sat(i * 2 + n, tw, Math.sin(k2 / 0.42 * Math.PI) * 0.16); }
+          else { dPos[(i * 2 + n) * 3 + 1] = -9; dFarve[(i * 2 + n) * 4 + 3] = 0; } }
+      }
       dGeo.attributes.position.needsUpdate = true; dGeo.attributes.color.needsUpdate = true;
     };
   });
