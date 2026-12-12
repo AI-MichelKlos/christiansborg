@@ -296,51 +296,122 @@ export function episoder(H) {
   });
 
   // ---------------------------------------------------------------- 2. Far og det alt for store juletræ (Slotspladsen)
-  // Træet ligger på pladsen. Far tager fat i stammen, læner sig bagud og trækker. Det flytter sig næsten ikke.
-  // Så glipper grebet, og han sætter sig i sneen. Børnene griner. Han rejser sig, tørrer panden og prøver igen.
+  // Et stort, nyfældet træ ligger på pladsen med en lys savet ende ud mod Ida. Far har taget fat om stammen, læner sig
+  // bagud med hele kroppen og hiver i ryk, så træet rykker sig et stykke ad gangen og skraber en rende i sneen.
+  // Fødderne glider under ham, han puster damp ud i kulden, og til sidst glipper grebet, så han sætter sig bagover i
+  // sneen. Træet glider lidt tilbage. Børnene griner, det ene barn peger, og det andet, som stod og skubbede ude ved
+  // toppen, taber balancen og vakler. Han rejser sig, tørrer panden og tager fat igen.
+  // Når Ida er tæt på, kigger han op på hende og trækker på skuldrene, som om han godt ved, at træet er for stort.
   scene(89, -44, 0, (g, e) => {
+    const HV = '#f4f1ea', GRAN = '#1f5a37', GRANM = '#15402a', SNEKOLD = '#eaf2ff';
+    const sneMat = tm(SNEKOLD).clone(); sneMat.flatShading = true; sneMat.userData.sne = true;
+    sneMat.emissive = new THREE.Color('#5f6f8c'); sneMat.emissiveIntensity = 0.3;
+    // ---- renden, træet har skrabet i sneen, med en lav vold langs siderne
+    stk(G.kasse, tm('#dde4ee'), g, 0, 0.012, 3.0, 1.5, 0.022, 6.2, false);
+    for (const sd of [-1, 1]) for (let i = 0; i < 16; i++) { const u = i / 15;
+      stk(G.lilleKugle, sneMat, g, sd * (0.78 + Math.sin(i * 2.1) * 0.06), 0.035, 0.2 + u * 5.8, 0.1, 0.06 + (i % 2) * 0.02, 0.24, false).rotation.y = Math.sin(i * 1.9) * 0.4; }
+
+    // ---- træet: en stamme med savet ende og elleve grankranse, der bliver mindre ud mod toppen
     const trae = new THREE.Group(); g.add(trae);
-    stk(G.cyl, M.moerktTrae, trae, 0, 0.2, 0.55, 0.1, 0.7, 0.1).rotation.x = Math.PI / 2;
-    for (let i = 0; i < 5; i++) {
-      const r = 1.05 - i * 0.17, h = 1.5, z = 1.35 + i * 0.68;
-      const k = stk(G.kegle, M.groen, trae, 0, r * 0.72, z, r, h, r); k.rotation.x = Math.PI / 2; k.scale.set(r, h, r * 0.72);
+    stk(G.cyl, M.moerktTrae, trae, 0, 0.26, 0.62, 0.115, 1.15, 0.115).rotation.x = Math.PI / 2;
+    stk(G.cyl, tm('#d8b98a'), trae, 0, 0.26, 0.055, 0.118, 0.03, 0.118).rotation.x = Math.PI / 2;   // den savede ende
+    for (let i = 0; i < 14; i++) {   // grankransene ligger tæt ind over hinanden, så det ikke bliver ringe på en stang
+      const u = i / 13, r = (1.0 - u * 0.84) * (1 + Math.sin(i * 2.7) * 0.07), h = 1.6 - u * 0.5, z = 1.1 + i * 0.32;
+      const k = stk(G.kegle, tm(GRAN), trae, Math.sin(i * 1.9) * 0.03, 0.3 + r * 0.08, z, 1, 1, 1);
+      k.rotation.set(Math.PI / 2, 0, 0); k.scale.set(r, h, r * 0.76); k.rotation.z = Math.sin(i * 2.3) * 0.16;
     }
+    for (let i = 0; i < 22; i++) {   // enkelte grene stritter ud til siderne og op, så omridset ikke bliver en glat kegle
+      const u = i / 21, sd = i % 2 ? 1 : -1, z = 1.2 + u * 3.9, r = 0.82 - u * 0.6;
+      const b = stk(G.kegle, tm(i % 3 ? GRAN : GRANM), trae, sd * r * 0.42, 0.3 + r * (0.3 + (i % 3) * 0.35), z, r * 0.3, r * 1.9, r * 0.22, false);
+      b.rotation.set(1.1 + Math.sin(i * 1.7) * 0.45, Math.sin(i * 3.1) * 0.3, sd * (0.35 + u * 0.55 + (i % 3) * 0.25));
+    }
+    for (let i = 0; i < 13; i++) {   // sne, der er blevet liggende oven på grenene
+      const u = i / 12, z = 1.35 + u * 3.5, r = 0.78 - u * 0.6;
+      stk(G.lilleKugle, sneMat, trae, (i % 3 - 1) * r * 0.5, 0.33 + r * 0.82, z, r * 0.3, 0.055, r * 0.24, false).rotation.y = Math.sin(i * 2.2) * 0.5; }
     for (const lz of [1.2, 2.4, 3.6]) colCirc(...e.ver(0, lz), 0.8, 0.9);
-    const HV = '#f4f1ea';
+
+    // ---- far og de to børn
     const far = placer(demonstrant({ coat: '#2f5f3a', trousers: '#2b2f36', skin: '#e9bd99', hair: '#6b4a2f', hairStyle: 'kort', scale: 1.03, grupper: f => [f.g, f.head, ...f.arms, ...f.hips],
       hue: [strikhue('#b3262a', HV, HV)], ansigt: [skaeg('#6b4a2f'), kinder()], toej: [haette('#2f5f3a', '#cbb89a'), lynlaas('#1e3a24', 0.9, 1.6), lommer('#284e30', 1.0), halstoerklaede('#b3262a', HV)],
-      vanter: ['#e0a63a', '#b3262a'], stoevle: ['#5a3a24', '#e8dcc6'], boej: [0.15, 0.15] }), g, 0, -0.3, 0);
+      vanter: ['#e0a63a', '#b3262a'], stoevle: ['#5a3a24', '#e8dcc6'], boej: [0.15, 0.15] }), g, 0, -0.35, 0);
     const pige = placer(demonstrant({ coat: '#c0392b', trousers: '#24303a', skin: '#f4d2b8', hair: '#3b2a20', barn: true, kvinde: true, hairStyle: 'hestehale', dyneaerme: true,
-      hue: [strikhue('#f1e3c0', '#f1e3c0', '#2f5fa8', '#2f5fa8')], toej: [dyne('#c0392b', [0.98, 1.12, 1.26, 1.4]), lynlaas(HV, 0.9, 1.58, 0.024)], vanter: ['#2f5fa8'], stoevle: ['#2f5fa8', HV] }), g, 1.7, -2.3, Math.atan2(-1.7, 1.9));
+      grupper: f => [f.g, f.head, ...f.arms, ...f.hips],
+      hue: [strikhue('#f1e3c0', '#f1e3c0', '#2f5fa8', '#2f5fa8')], toej: [dyne('#c0392b', [0.98, 1.12, 1.26, 1.4]), lynlaas(HV, 0.9, 1.58, 0.024)], vanter: ['#2f5fa8'], stoevle: ['#2f5fa8', HV] }), g, 1.65, -1.5, Math.atan2(-1.65, 1.15));
     const dreng = placer(demonstrant({ coat: '#2f5fa8', trousers: '#24303a', skin: '#c98d62', hair: '#2b2420', barn: true, hairStyle: 'kort', dyneaerme: true,
-      hue: [strikhue('#e0a63a', '#e0a63a', HV, '#b3262a')], toej: [dyne('#2f5fa8', [0.98, 1.12, 1.26, 1.4]), lynlaas('#e0a63a', 0.9, 1.58, 0.024), halstoerklaede('#b3262a', HV)], vanter: ['#b3262a'], stoevle: ['#3a2a20'] }), g, 2.5, -1.3, Math.atan2(-2.5, 0.9));
-    const T = 8.5;
-    return (tt) => {
+      grupper: f => [f.g, f.head, ...f.arms, ...f.hips],
+      hue: [strikhue('#e0a63a', '#e0a63a', HV, '#b3262a')], toej: [dyne('#2f5fa8', [0.98, 1.12, 1.26, 1.4]), lynlaas('#e0a63a', 0.9, 1.58, 0.024), halstoerklaede('#b3262a', HV)], vanter: ['#b3262a'], stoevle: ['#3a2a20'] }), g, 0.95, 5.15, Math.PI);
+    for (const [x, z] of [[1.65, -1.5], [0.95, 5.15]]) colCirc(...e.ver(x, z), 0.35, 1.5);
+
+    // ---- sne, der ryger op, når træet skraber, og fars ånde i kulden
+    const ND = lav ? 7 : 11, dPos = new Float32Array(ND * 3), dFarve = new Float32Array(ND * 4);
+    for (let i = 0; i < ND; i++) dFarve.set([0.97, 0.98, 1, 0], i * 4);
+    const dGeo = new THREE.BufferGeometry(); dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3)); dGeo.setAttribute('color', new THREE.BufferAttribute(dFarve, 4));
+    const fnug = new THREE.Points(dGeo, new THREE.PointsMaterial({ size: 0.17, map: TX.glow, transparent: true, depthWrite: false, vertexColors: true }));
+    fnug.frustumCulled = false; fnug.userData.fri = true; g.add(fnug);
+    const tw = new THREE.Vector3();
+    const sat = (k, x, y, z, a) => { dPos[k * 3] = x; dPos[k * 3 + 1] = y; dPos[k * 3 + 2] = z; dFarve[k * 4 + 3] = a; };
+
+    const T = 9.5;
+    let att = 0, sidstZ = 0, knirkT = 0;
+    return (tt, dt, pos) => {
       const t = tt % T;
-      const traek = ramp(t, 0.2, 1.2) * (1 - ramp(t, 3.0, 3.2));     // læner sig bagud og trækker
-      const fald = ramp(t, 3.0, 3.55) * (1 - ramp(t, 5.6, 6.5));      // glider og sidder i sneen
-      const ryst = traek * Math.sin(tt * 23) * 0.025;
-      const ryk = traek * Math.max(0, Math.sin(tt * 3.1)) * 0.06;        // træet flytter sig en lille smule, når han rykker
-      trae.position.z = -ryk;
-      // stående: hænderne på stammen. Siddende: lidt bagud, benene frem
-      far.root.position.z = -0.3 - traek * 0.12 - fald * 0.55;
-      far.g.rotation.x = lerp(-traek * 0.42 + ryst, -0.15, fald);
+      const dI = Math.hypot(pos.x - e.x, pos.z - e.z);
+      att += (((dI < 10) ? 1 : 0) - att) * (1 - Math.exp(-dt * 2.4));
+      const traek = ramp(t, 0.35, 1.0) * (1 - ramp(t, 3.3, 3.55));      // læner sig bagud og hiver
+      const fald = ramp(t, 3.4, 3.95) * (1 - ramp(t, 5.9, 6.7));        // grebet glipper, og han sidder i sneen
+      const rejs = ramp(t, 6.0, 6.9);
+      const tor = ramp(t, 7.1, 7.5) * (1 - ramp(t, 8.1, 8.5));          // tørrer panden
+      const ryst = traek * Math.sin(tt * 23) * 0.022;
+      // træet rykker sig et stykke ad gangen og glider lidt tilbage, når han taber det
+      const ryk = traek * (0.16 + 0.3 * Math.max(0, Math.sin(tt * 2.1)));
+      trae.position.z = -ryk * (1 - fald * 0.75);
+      trae.rotation.y = -ryk * 0.045;
+      const fart = Math.abs(trae.position.z - sidstZ); sidstZ = trae.position.z;
+      if (fart > 0.004 && H.sus) { knirkT -= dt; if (knirkT <= 0) { knirkT = 0.17; H.sus(0.22, 0.016 * Math.max(0, 1 - dI / 18) ** 1.6, 900, 1.8, 700); } }
+      // far: hælder bagud, fødderne glider, og han sætter sig, når grebet glipper
+      far.root.position.z = -0.35 - traek * 0.16 - fald * 0.6;
+      far.g.rotation.x = lerp(-traek * 0.52 + ryst, -0.18, fald);
       far.g.position.y = -fald * 0.72;
-      far.hips[0].rotation.x = lerp(-traek * 0.45, -1.5, fald); far.hips[1].rotation.x = lerp(traek * 0.15, -1.45, fald);
-      const tor = ramp(t, 7.0, 7.4) * (1 - ramp(t, 8.0, 8.4));          // tørrer panden
-      far.arms[0].rotation.x = lerp(lerp(-1.25 + traek * 0.35, -0.4, fald), -2.6, tor);
-      far.arms[1].rotation.x = lerp(-1.25 + traek * 0.35, 0.3, fald);
-      far.arms[0].rotation.z = -0.08 - fald * 0.5 + tor * 0.5 + Math.sin(tt * 8) * 0.15 * tor; far.arms[1].rotation.z = 0.08 + fald * 0.5;
-      far.g.rotation.z = fald * Math.sin(tt * 2.2) * 0.06;
-      // børnene: lidt spændte, mens han trækker, og flade af grin, når han sidder
-      const grin = ramp(t, 3.2, 3.6) * (1 - ramp(t, 6.0, 7.0));
-      for (const [b, ph] of [[pige, 0], [dreng, 1.3]]) {
-        const hop = Math.max(0, Math.sin(tt * (6 + grin * 4) + ph));
-        b.g.position.y = hop * (0.03 + grin * 0.1);
-        b.g.rotation.x = grin * (0.35 + Math.sin(tt * 11 + ph) * 0.12);
-        b.arms[0].rotation.x = -grin * 0.4 - (1 - grin) * 0.3; b.arms[1].rotation.x = lerp(-0.3, -1.5, grin);   // peger på far
-        b.arms[0].rotation.z = -0.15 - (1 - grin) * Math.max(0, Math.sin(tt * 5 + ph)) * 0.4;
-      }
+      far.g.rotation.z = lerp(ryst * 0.4, Math.sin(tt * 2.2) * 0.07, fald);
+      far.hips[0].rotation.x = lerp(-traek * 0.55 - Math.max(0, Math.sin(tt * 2.1)) * traek * 0.12, -1.5, fald);
+      far.hips[1].rotation.x = lerp(traek * 0.2, -1.45, fald);
+      far.arms[0].rotation.x = lerp(lerp(-1.3 + traek * 0.42, -0.4, fald), -2.6, tor);
+      far.arms[1].rotation.x = lerp(-1.3 + traek * 0.42, 0.3, fald);
+      far.arms[0].rotation.z = -0.1 - fald * 0.5 + tor * 0.5 + Math.sin(tt * 8) * 0.15 * tor;
+      far.arms[1].rotation.z = 0.1 + fald * 0.5;
+      // hovedet: ned i arbejdet, og op på Ida med et skuldertræk, når hun er tæt på
+      const hilser = att * (1 - traek) * (1 - fald);
+      far.head.rotation.set(lerp(0.2 + traek * 0.25 - fald * 0.45, -0.12, hilser),
+        lerp(Math.sin(tt * 0.5) * 0.12, Math.atan2(pos.x - e.x, pos.z - e.z) * 0.35, hilser), 0);
+      if (hilser > 0.4) { const s = Math.max(0, Math.sin(tt * 1.6)) ** 2; far.arms[0].rotation.z -= s * 0.5; far.arms[1].rotation.z += s * 0.5; far.g.position.y += s * 0.02; }
+      // pigen hopper, peger og er flad af grin, når far sidder ned
+      const grin = ramp(t, 3.8, 4.2) * (1 - ramp(t, 6.0, 7.0));
+      const hop = Math.max(0, Math.sin(tt * (6 + grin * 4)));
+      pige.g.position.y = hop * (0.03 + grin * 0.11);
+      pige.g.rotation.x = grin * (0.38 + Math.sin(tt * 11) * 0.13);
+      pige.arms[1].rotation.x = lerp(-0.3, -1.55, Math.max(grin, 0.35 * Math.max(0, Math.sin(tt * 0.5))));
+      pige.arms[0].rotation.x = -grin * 0.45 - 0.3;
+      pige.arms[0].rotation.z = -0.15 - (1 - grin) * hop * 0.4;
+      pige.head.rotation.set(-0.1 - grin * 0.2, 0.1 + Math.sin(tt * 0.6) * 0.15, 0);
+      // drengen skubber på toppen i takt med far, og vakler, når træet pludselig står stille
+      const vakl = ramp(t, 3.45, 3.75) * (1 - ramp(t, 4.9, 5.5));
+      dreng.root.position.z = 5.15 - ryk * 0.9 + vakl * 0.3;
+      dreng.g.rotation.x = lerp(0.3 + traek * 0.2 + Math.max(0, Math.sin(tt * 2.1)) * traek * 0.12, 0.45 + Math.sin(tt * 7) * 0.2, vakl);
+      dreng.g.rotation.z = vakl * Math.sin(tt * 6.2) * 0.22;
+      dreng.arms[0].rotation.x = lerp(-1.5 - traek * 0.15, -2.1, vakl); dreng.arms[0].rotation.z = -0.22;
+      dreng.arms[1].rotation.x = lerp(-1.5 - traek * 0.15, -2.1, vakl); dreng.arms[1].rotation.z = 0.22;
+      dreng.hips[0].rotation.x = -0.35 - traek * 0.2; dreng.hips[1].rotation.x = 0.3 + traek * 0.12;
+      dreng.head.rotation.set(0.15 - vakl * 0.2, Math.sin(tt * 0.7) * 0.1, 0);
+      // sne, der ryger op, hvor stammen skraber, og fars ånde
+      let k = 0;
+      for (let n = 0; n < (lav ? 4 : 7); n++) { const kk = (tt * 1.1 + n / 7) % 1;
+        sat(k++, (n % 3 - 1) * 0.35 * kk, 0.1 + kk * 0.42, 0.5 + trae.position.z + kk * 0.5, Math.sin(kk * Math.PI) * Math.min(0.5, fart * 40)); }
+      for (let n = 0; n < 2; n++) { const kv = ((tt * 0.9 + n * 0.5) % 1) * 1.8;
+        if (kv < 0.5) { far.head.localToWorld(tw.set(0, -0.08 - kv * 0.06, 0.18 + kv * 0.34)); g.worldToLocal(tw);
+          sat(k++, tw.x, tw.y + kv * 0.05, tw.z, Math.sin(kv / 0.5 * Math.PI) * (0.14 + traek * 0.12)); }
+        else sat(k++, 0, -9, 0, 0); }
+      while (k < ND) sat(k++, 0, -9, 0, 0);
+      dGeo.attributes.position.needsUpdate = true; dGeo.attributes.color.needsUpdate = true;
     };
   });
 
@@ -2166,31 +2237,42 @@ export function episoder(H) {
 
   // ---------------------------------------------------------------- 14. De to nisser og den alt for store snebold
   // To nisser skubber en snebold, der er blevet for stor. De læner sig ind i den med begge arme og flytter den en lille
-  // smule for hvert ryk, og bag den ligger et bredt spor i sneen. Bolden har grå klatter og et par kviste siddende i sig,
-  // så man kan se, at den ruller.
+  // smule for hvert ryk, og bag den ligger en rende med en vold af sammenskrabet sne langs siderne. Bolden er kantet
+  // som en rigtig rullet snesten, og kviste og småsten sidder i overfladen, så man kan se, at den ruller.
   // Når Ida kommer tæt på, giver de slip og vinker. Bolden triller langsomt tilbage over tæerne på dem, og de hopper
   // bagud. Så tager de fat igen.
   // Ydelse: bolden og sporet er få meshes, og de to nisser bruger de samme figurer som resten af spillet.
   scene(74, -32, 0.6, (g, e) => {
-    const HV = '#f4f1ea', SNE = '#eff3f8', SKYGGE = '#dde4ee', KVIST = '#4a3323';
-    // ---- sporet, bolden har trykket i sneen
-    stk(G.kasse, tm(SKYGGE), g, 0.2, 0.012, 0, 7.2, 0.022, 1.62, false);          // den trykkede rende, næsten i flugt med sneen
-    for (const s of [-1, 1]) for (let i = 0; i < 14; i++)                           // volden af sne langs begge sider
-      stk(G.kugle, M.sne, g, -3.2 + i * 0.52, 0.05, s * (0.84 + (i % 3) * 0.04), 0.3, 0.09, 0.13, false);
-    for (let i = 0; i < 9; i++) stk(G.lilleKugle, M.sne, g, -3.1 + i * 0.75, 0.05, (i % 2 ? 1 : -1) * (0.45 + (i % 3) * 0.1), 0.1, 0.06, 0.1, false);
+    const HV = '#f4f1ea', SNE = '#eaf2ff', SKYGGE = '#dde4ee', KVIST = '#4a3323';
+    // en kold, lysende sne, så bolden ikke bliver gullig i aftenlyset, og kantede flader i stedet for en glat kugle
+    const sneMat = tm(SNE).clone(); sneMat.flatShading = true; sneMat.userData.sne = true;
+    sneMat.emissive = new THREE.Color('#5f6f8c'); sneMat.emissiveIntensity = 0.3;
+    // ---- renden, bolden har trykket i sneen, med en lav vold af sammenskrabet sne langs siderne
+    stk(G.kasse, tm(SKYGGE), g, 0.2, 0.012, 0, 7.2, 0.022, 1.5, false);
+    for (const sd of [-1, 1]) for (let i = 0; i < 20; i++) { const u = i / 19;
+      const kl = stk(G.lilleKugle, sneMat, g, -3.3 + u * 7.0, 0.035, sd * (0.8 + Math.sin(i * 2.3) * 0.06), 0.24 + (i % 3) * 0.04, 0.07 + (i % 2) * 0.02, 0.1, false);
+      kl.rotation.y = Math.sin(i * 1.7) * 0.5; }
+    for (let i = 0; i < 11; i++) stk(G.lilleKugle, sneMat, g, -3.1 + i * 0.62, 0.03, (i % 2 ? 1 : -1) * (0.35 + (i % 3) * 0.12), 0.09, 0.04, 0.09, false);
 
-    // ---- snebolden: en stor kugle med grå klatter, et par kviste og en enkelt sten
-    const RB = 0.88;
+    // ---- snebolden: en kantet snesten, rullet skæv, med kviste og småsten siddende i overfladen
+    const RB = 0.82;
+    const stenGeo = (() => {
+      const geo = new THREE.IcosahedronGeometry(RB, 2), p = geo.attributes.position, v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i); const n = v.clone().normalize();
+        const f = 1 + 0.085 * Math.sin(n.x * 3.1 + 1.2) * Math.sin(n.y * 3.7 + 0.4) * Math.sin(n.z * 2.9 + 2.1)
+                    + 0.05 * Math.sin(n.x * 7.3 + 0.6) * Math.sin(n.z * 6.1 + 1.1);
+        p.setXYZ(i, v.x * f, v.y * f * 0.93, v.z * f * 1.04);
+      }
+      geo.computeVertexNormals(); return geo;
+    })();
     const bold = new THREE.Group(); bold.position.set(0, RB, 0); bold.userData.fri = true; g.add(bold);
-    stk(G.kugle, tm(SNE), bold, 0, 0, 0, RB, RB * 0.97, RB, false);
-    for (let i = 0; i < 7; i++) { const a = i * 2.39, b = Math.sin(i * 1.7) * 1.1, r = RB * 0.97;
-      const p = [Math.cos(b) * Math.cos(a) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(a) * r];
-      const kl = stk(G.kugle, tm(i % 3 ? SKYGGE : '#cfd8e4'), bold, ...p, 0.2 + (i % 3) * 0.06, 0.2, 0.08, false);
-      kl.lookAt(0, 0, 0); kl.rotateX(Math.PI / 2); }
-    for (const [a, b] of [[0.7, 0.5], [3.4, -0.6]]) { const r = RB * 0.9;
-      const kv = stk(G.cyl, tm(KVIST), bold, Math.cos(b) * Math.cos(a) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(a) * r, 0.022, 0.5, 0.022, false);
+    { const m = new THREE.Mesh(stenGeo, sneMat); m.castShadow = true; m.receiveShadow = true; bold.add(m); }
+    for (const [a2, b2] of [[0.7, 0.5], [3.4, -0.45], [5.1, 0.15]]) {
+      const r = RB * 0.86, kv = stk(G.cyl, tm(KVIST), bold, Math.cos(b2) * Math.cos(a2) * r, Math.sin(b2) * r, Math.cos(b2) * Math.sin(a2) * r, 0.018, 0.42, 0.018, false);
       kv.lookAt(0, 0, 0); kv.rotateX(Math.PI / 2); }
-    stk(G.lilleKugle, tm('#6e7580'), bold, RB * 0.62, RB * 0.6, RB * 0.4, 0.075, 0.06, 0.075, false);
+    for (const [a2, b2, st] of [[1.4, 0.3, 0.06], [4.2, -0.7, 0.05], [2.6, 0.9, 0.045]]) { const r = RB * 0.93;
+      stk(G.lilleKugle, tm('#6e7580'), bold, Math.cos(b2) * Math.cos(a2) * r, Math.sin(b2) * r, Math.cos(b2) * Math.sin(a2) * r, st, st * 0.7, st, false); }
     saml(bold);
 
     // ---- de to nisser, der skubber
@@ -2207,11 +2289,11 @@ export function episoder(H) {
       hue: [nissehue(hue, HV)], ansigt: [skaeg(HV), kinder('#e98a80')],
       toej: [halstoerklaede(hue, HV), baelte('#3a2a20', '#d9b25a', 1.08), knapper('#3a2a20', [0.98, 1.13, 1.28])],
       vanter: [vante, HV], stoevle: ['#3a2a20'], boej: [1.0, 1.0] });
-    const n1 = placer(bygNisse('#7c838a', '#c22a2f', '#c22a2f'), g, -1.45, -0.6, Math.PI / 2);
-    const n2 = placer(bygNisse('#5a6a58', '#2f7f4a', '#2f7f4a'), g, -1.45, 0.6, Math.PI / 2);
+    const n1 = placer(bygNisse('#7c838a', '#c22a2f', '#c22a2f'), g, -1.45, -0.46, Math.PI / 2);
+    const n2 = placer(bygNisse('#5a6a58', '#2f7f4a', '#2f7f4a'), g, -1.45, 0.46, Math.PI / 2);
     const NISSER = [n1, n2];
     colCirc(...e.ver(0, 0), 1.1, 1.8);
-    for (const z of [-0.6, 0.6]) colCirc(...e.ver(-1.45, z), 0.35, 1.3);
+    for (const z of [-0.46, 0.46]) colCirc(...e.ver(-1.45, z), 0.35, 1.3);
 
     // ---- sneen, der ryger af bolden, når den ruller
     const ND = lav ? 6 : 10, dPos = new Float32Array(ND * 3), dFarve = new Float32Array(ND * 4);
@@ -2235,20 +2317,20 @@ export function episoder(H) {
       const maal = -1.4 + frem - att * 1.25;
       bx += (maal - bx) * (1 - Math.exp(-dt * (att > 0.5 ? 1.6 : 6)));
       const dx = bx - sidst; rul -= dx / RB; sidst = bx;
-      bold.position.set(bx, RB - 0.04, 0);
+      bold.position.set(bx, RB - 0.1, 0);
       bold.rotation.set(0, 0, 0); bold.rotateZ(rul); bold.rotateX(Math.sin(bx * 0.7) * 0.05);
       // nisserne følger bolden og læner sig ind i den, indtil de giver slip og vinker
       for (const [i, n] of NISSER.entries()) {
         const p = i * 1.7, hop = hopT < 1.6 ? Math.max(0, Math.sin(hopT * 5.4)) ** 2 * (1 - hopT / 1.6) : 0;
-        n.root.position.x = bx - 1.02 - att * 0.5 - hop * 0.18;
+        n.root.position.x = bx - 0.8 - att * 0.6 - hop * 0.2;
         n.g.position.y = hop * 0.13;
         n.g.rotation.x = lerp(-0.42 - skub * 0.14 + Math.sin(t * 1.3 + p) * 0.02, 0.06, att);
         n.g.rotation.z = Math.sin(t * 1.1 + p) * 0.03 + att * Math.sin(t * 2.2 + p) * 0.03;
         // armene: begge på bolden, og den ene op at vinke, når de har sluppet
         const vink = att * (hopT < 7 ? 1 : 0.5);
-        n.arms[0].rotation.x = lerp(-1.42 + skub * 0.16, -2.5, vink);
+        n.arms[0].rotation.x = lerp(-1.18 + skub * 0.14, -2.5, vink);
         n.arms[0].rotation.z = lerp(-0.16, -0.5 - Math.sin(t * 7 + p) * 0.35, vink);
-        n.arms[1].rotation.x = lerp(-1.42 + skub * 0.16, -0.5, vink);
+        n.arms[1].rotation.x = lerp(-1.18 + skub * 0.14, -0.5, vink);
         n.arms[1].rotation.z = lerp(0.16, 0.3, vink);
         // benene: det bagerste strakt ud, mens de skubber
         n.hips[0].rotation.x = lerp(0.42 + skub * 0.22, 0.04, att);
