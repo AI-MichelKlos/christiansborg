@@ -4210,7 +4210,8 @@ const FT_CARS = [0, 1, 2].map(() => ministerCar());
   let stopS = 0;   // where the middle car is right in front of the stairs
   for (let i = 1; i < R.pts.length; i++) { const [ax, az] = FT.loc(...R.pts[i - 1]), [bx, bz] = FT.loc(...R.pts[i]); if (az < 12 && bz < 12 && ax > 0 && bx <= 0) { stopS = R.d[i - 1] + (R.d[i] - R.d[i - 1]) * ax / (ax - bx); break; } }
   const GAP = 7.5, OFFS = [GAP, 0, -GAP];   // the first car, the prime minister's car, the last car
-  let carGateS = GAP + 0.5;   // the calendar's start: the first car just outside the gate from Tøjhusgade
+  const VIND = 7.5, VUD = 6;   // farten ind ad porten og ud igen (m/s)
+  let carGateS = GAP + 0.5;   // start i begge spil: den forreste bil lige uden for porten fra Tøjhusgade
   for (let i = 1; i < R.pts.length; i++) if (Math.hypot(R.pts[i][0] + 3, R.pts[i][1] - 114) < 0.7) { carGateS = Math.max(carGateS, R.d[i] - 4); break; }
   // In the murder mystery the prime minister's cars come once in a game (flag biler_kom), the first time Ida is near
   const S = { phase: 'idle', s: 0, v: 0, t: 0, cool: 0, waved: false, ev: {} };
@@ -4292,23 +4293,24 @@ const FT_CARS = [0, 1, 2].map(() => ministerCar());
   const hide = p => { Object.assign(p, { on: false, lead: null, path: [], vx: 0, vz: 0 }); p.g.visible = false; };
   const depthOf = p => FT.loc(p.x, p.z)[1];   // how far out from the facade
   HOOKS.frame.push((dt, t) => {
-    // In the calendar Ida comes from Højbro Plads round the far end of the yard. The cars start a little earlier and are
-    // already turning in at the gate when she gets there, so she does not have to wait for them, and nothing is said.
-    const [ex, ez] = FT.at(0, 6), near = started && !paused && !MYBOAT.on && !AAR_ON && Math.hypot(P.pos.x - ex, P.pos.z - ez) < (KAL ? 72 : 45);
-    // In the Christmas game the cars come every time Ida steps into Rigsdagsgården (not only once per game)
-    const iGaard = KAL && started && !paused && !MYBOAT.on && Math.hypot(P.pos.x - 36, P.pos.z - 72) < 26, indGaard = iGaard && !S.varIGaard; if (KAL) S.varIGaard = iGaard;
+    // Bilerne sættes i gang i god tid, så hun kan se dem køre ind og holde, i stedet for at stå og vente ved trappen.
+    const [ex, ez] = FT.at(0, 6), near = started && !paused && !MYBOAT.on && !AAR_ON && Math.hypot(P.pos.x - ex, P.pos.z - ez) < (KAL ? 72 : 80);
+    // I julespillet kommer bilerne, hver gang Ida nærmer sig Rigsdagsgården (ikke kun en gang pr. spil)
+    const iGaard = KAL && started && !paused && !MYBOAT.on && Math.hypot(P.pos.x - 36, P.pos.z - 72) < 50, indGaard = iGaard && !S.varIGaard; if (KAL) S.varIGaard = iGaard;
     if (S.phase === 'idle') {
       if (S.cool > 0 && !indGaard) S.cool -= dt;
-      else if (KAL ? indGaard : near && !GAADE.G.flag.some(f => f === 'biler_kom' || f === 'beg_statsministeren') && !PERSONER.i1942()) { GAADE.G.flag.push('biler_kom'); S.phase = 'in'; S.s = KAL ? carGateS : GAP + 0.5; S.v = 6; S.ev = {}; FT_CARS.forEach(c => { c.g.visible = true; c.fresh = true; c.want = [0, 0]; c.doors.forEach(d => { d.userData.a = 0; d.rotation.y = 0; }); }); if (!KAL) toast('Tre sorte biler kører ind i Rigsdagsgården.'); }
+      else if (KAL ? indGaard : near && !GAADE.G.flag.some(f => f === 'biler_kom' || f === 'beg_statsministeren') && !PERSONER.i1942()) { GAADE.G.flag.push('biler_kom'); S.phase = 'in'; S.s = carGateS; S.v = VIND; S.ev = {}; FT_CARS.forEach(c => { c.g.visible = true; c.fresh = true; c.want = [0, 0]; c.doors.forEach(d => { d.userData.a = 0; d.rotation.y = 0; }); }); }
     }
     const v0 = S.v;
     if (S.phase === 'in' || S.phase === 'out') {
-      const target = S.phase === 'in' ? Math.min(6, Math.sqrt(Math.max(0, 2 * 2.2 * (stopS - S.s)))) : Math.min(6, 1 + S.t * 2.5);
+      const target = S.phase === 'in' ? Math.min(VIND, Math.sqrt(Math.max(0, 2 * 2.2 * (stopS - S.s)))) : Math.min(VUD, 1 + S.t * 2.5);
       let hold = false;   // the cars wait if she is in front of them
       for (const off of OFFS) { const [x, z, h] = carPos(off), dx = P.pos.x - x, dz = P.pos.z - z, al = dx * Math.sin(h) + dz * Math.cos(h); if (started && al > 0 && al < 7.5 && Math.abs(dx * Math.cos(h) - dz * Math.sin(h)) < 2) hold = true; }
       S.v += Math.max(-6 * dt, Math.min(3 * dt, (hold ? 0 : target) - S.v)); S.s += S.v * dt;
       if (S.phase === 'out') S.t += dt;
       if (S.phase === 'in' && !S.ev.purr && S.s > stopS - 40) { S.ev.purr = true; carSound(FT_CARS[1], 'engine'); }
+      // beskeden i mordspillet kommer først, når den forreste bil er kørt ind i gården og er til at se
+      if (S.phase === 'in' && !KAL && !S.ev.besked && FT.loc(...carPos(GAP))[0] > -40) { S.ev.besked = true; toast('Tre sorte biler kører ind i Rigsdagsgården.'); }
       if (S.phase === 'in' && S.s >= stopS - 0.05) { S.phase = 'stop'; S.s = stopS; S.t = 0; S.v = 0; S.waved = false; }
       if (S.phase === 'out' && S.s - GAP >= R.len) { S.phase = 'idle'; S.cool = 90; FT_CARS.forEach(c => { c.g.visible = false; }); }
     }
