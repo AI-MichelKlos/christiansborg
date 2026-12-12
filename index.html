@@ -9331,11 +9331,12 @@ const MAAL = (() => {
   }
   const frit = (ax, az, bx, bz) => { const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.5); for (let k = 1; k < n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, c = celle(x, z); if (c < 0 || !fri[c] || spaerret(x, z, k * l / n < 1 ? [] : BRO_LAMPER)) return false; } return true; };   // the line of sight: no wall, not over a corner of the water, not into a lamp post on a bridge
   // from (x, z) toward goal g: the point to aim at and the length of the way, or null if the grid cannot help
-  function vej(x, z, g) {
+  function vej(x, z, g, medSti = false) {
     if (bygget < N) return null;
     const m = naerFri(celle(g[0], g[1]), 10), c0 = startFri(x, z); if (m < 0 || c0 < 0) return null;   // a goal in water (the pond, the canal): the nearest dry place within 25 m
     const d = flod(m); if (d[c0] === Infinity) return null;
     let c = c0, sigte = null, gaaet = 0;
+    const sti = medSti ? [[cx(c0), cz(c0)]] : null;
     for (let k = 0; k < 900 && d[c] > 0; k++) {
       const i = c % GW, j = (c - i) / GW; let best = -1, bd = d[c];
       for (let e = 0; e < 8; e++) {   // the next square on the shortest way
@@ -9345,15 +9346,17 @@ const MAAL = (() => {
       }
       if (best < 0) break;
       gaaet += Math.hypot(cx(best) - cx(c), cz(best) - cz(c)); c = best;
+      if (sti && gaaet <= 35) sti.push([cx(c), cz(c)]);
       if (gaaet <= 35 && frit(x, z, cx(c), cz(c))) sigte = [cx(c), cz(c)];   // aim as far along the way as she can see, up to 35 m
       if (gaaet > 35) break;
     }
     if (d[c] === 0 && frit(x, z, g[0], g[1]) && gaaet <= 35) sigte = g;
-    return { sigte: sigte || [cx(c), cz(c)], len: d[c0] + Math.hypot(x - cx(c0), z - cz(c0)) };
+    if (sti && d[c] === 0 && frit(cx(c),cz(c),g[0],g[1])) sti.push(g);
+    return { sigte: sigte || [cx(c), cz(c)], len: d[c0] + Math.hypot(x - cx(c0), z - cz(c0)), sti };
   }
   HOOKS.frame.push(() => { if (bygget < N) byg(started ? 2500 : 8000); });
 
-  const S = { punkt: null, vis: true, maal: null, vej, get klar() { return bygget >= N; } };
+  const S = { punkt: null, vis: true, maal: null, vej, stjerneFri: (x,z) => friPlads(x,z) && !spaerret(x,z), get klar() { return bygget >= N; } };
   let t = 0, sidst = '';
   function opdater() {
     if (KAL) { FX.kal?.maal(S, card); return; }
@@ -11077,7 +11080,7 @@ const KALENDER = (() => {
   }
   function tagHue(o) {
     const h = o.h; if (S.huer.includes(h.id)) return;
-    S.huer.push(h.id); gem(); o.tagT = 0.001; vink.id = null;
+    S.huer.push(h.id); gem(); o.tagT = 0.001; vink.id = null; stjerneSkjul(true);
     const p = o.g.getWorldPosition(new THREE.Vector3()), n = S.huer.length;
     bjaelder(9); chime([523, 659, 784, 1047, 1319], 0.05); gnist(p.x, p.y + 0.3 * o.st, p.z, 0, 0, o.taarn ? 16 : 70);   // up in the tower the hat is close, so fewer sparks
     if (trae) trae.boelge = 1;
@@ -11271,8 +11274,151 @@ const KALENDER = (() => {
     kort_.hidden = false; paused = true; keys.clear(); if (typeof resetTouch === 'function') resetTouch(); P.vel.set(0, 0, 0); kort_.querySelector('button').focus();
   }
   const vink = { id: null, best: Infinity, t0: 0 }, HUE_V = new THREE.Vector3();
+  function stjerneLinje(ax,az,bx,bz,fri,hoejde){
+    const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/.14));
+    let h=hoejde(ax,az);
+    for(let i=1;i<=n;i++){
+      const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n,y=hoejde(x,z);
+      if(!fri(x,z)||Math.abs(y-h)>.29)return false;
+      h=y;
+    }
+    return true;
+  }
+  function stjerneIndeRute(start,goal,rad,fri,hoejde){
+    // Search only a small rectangle round the current leg. The same collision
+    // and stair-height functions are used by the actual indoor player.
+    const step=.5, margin=7;
+    const x0=Math.floor((Math.min(start[0],goal[0])-margin)/step)*step,z0=Math.floor((Math.min(start[1],goal[1])-margin)/step)*step;
+    const nx=Math.ceil((Math.max(start[0],goal[0])+margin-x0)/step)+1,nz=Math.ceil((Math.max(start[1],goal[1])+margin-z0)/step)+1;
+    if(nx*nz>24000)return null;
+    const point=c=>[x0+(c%nx)*step,z0+Math.floor(c/nx)*step],cell=(x,z)=>Math.round((z-z0)/step)*nx+Math.round((x-x0)/step);
+    const known=new Int8Array(nx*nz),free=c=>{if(!known[c])known[c]=fri(...point(c))?1:-1;return known[c]===1;};
+    const c0=cell(...start),si=c0%nx,sj=Math.floor(c0/nx);
+    let seed=-1,sd=Infinity;
+    for(let j=sj-2;j<=sj+2;j++)for(let i=si-2;i<=si+2;i++){
+      if(i<0||j<0||i>=nx||j>=nz)continue;
+      const c=j*nx+i,p=point(c),d=Math.hypot(p[0]-start[0],p[1]-start[1]);
+      if(d<sd&&free(c)&&stjerneLinje(...start,...p,fri,hoejde)){seed=c;sd=d;}
+    }
+    if(seed<0)return null;
+    const d=new Float64Array(nx*nz).fill(Infinity),prev=new Int32Array(nx*nz).fill(-1),closed=new Uint8Array(nx*nz);
+    const h=c=>{const p=point(c);return Math.max(0,Math.hypot(p[0]-goal[0],p[1]-goal[1])-rad);};
+    const heap=[];
+    function push(c,f){let i=heap.length;const e=[c,f];heap.push(e);while(i){const p=(i-1)>>1;if(heap[p][1]<=f)break;heap[i]=heap[p];i=p;}heap[i]=e;}
+    function pop(){const a=heap[0],e=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let j=i*2+1;if(j+1<heap.length&&heap[j+1][1]<heap[j][1])j++;if(heap[j][1]>=e[1])break;heap[i]=heap[j];i=j;}heap[i]=e;}return a[0];}
+    d[seed]=0;push(seed,h(seed));let end=-1,expanded=0;
+    while(heap.length&&expanded<3500){
+      const c=pop();if(closed[c])continue;closed[c]=1;expanded++;
+      if(h(c)<1e-8){end=c;break;}
+      const i=c%nx,j=Math.floor(c/nx),p=point(c);
+      for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+        const ni=i+di,nj=j+dj;if(ni<0||ni>=nx||nj<0||nj>=nz)continue;
+        const n=nj*nx+ni,nd=d[c]+step*(di&&dj?Math.SQRT2:1);
+        if(closed[n]||nd>=d[n]||!free(n))continue;
+        if(di&&dj&&(!free(j*nx+ni)||!free(nj*nx+i)))continue;
+        const q=point(n);if(!stjerneLinje(...p,...q,fri,hoejde))continue;
+        prev[n]=c;d[n]=nd;push(n,nd+h(n));
+      }
+    }
+    if(end<0)return null;
+    const path=[];for(let c=end;c>=0;c=prev[c])path.push(point(c));
+    path.reverse();
+    // Smooth only with verified unobstructed segments, never across walls or furniture.
+    const route=[],all=[start,...path];let i=0;
+    while(i<all.length-1){
+      let j=Math.min(all.length-1,i+14);
+      while(j>i+1&&!stjerneLinje(...all[i],...all[j],fri,hoejde))j--;
+      route.push(all[j]);i=j;
+    }
+    return route;
+  }
+  function stjernePunkter(start,route,afstand,max,fri,hoejde){
+    const out=[];let a=start,rest=afstand*1.15;
+    for(const b of route||[]){
+      const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.001){a=b;continue;}
+      const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;
+      // Stop at the first blocked part, even if the coarse outdoor grid missed it.
+      for(let i=0;i<Math.ceil(len/.24);i++){
+        const lo=i*.24,hi=Math.min(len,(i+1)*.24);
+        const p=[a[0]+ux*lo,a[1]+uz*lo],q=[a[0]+ux*hi,a[1]+uz*hi];
+        if(!stjerneLinje(...p,...q,fri,hoejde))return out;
+        while(rest<=hi+1e-8){if(rest>=lo-1e-8){const x=a[0]+ux*rest,z=a[1]+uz*rest;out.push([x,hoejde(x,z),z]);if(out.length>=max)return out;}rest+=afstand;}
+      }
+      rest-=len;a=b;
+    }
+    return out;
+  }
+  function stjerneVent(s,key,d,now,graense){
+    if(key==null||!Number.isFinite(d)){s.key=null;s.best=Infinity;s.siden=now;return false;}
+    if(s.key!==key){s.key=key;s.best=d;s.siden=now;return false;}
+    if(d<s.best-graense){s.best=d;s.siden=now;return false;}
+    return now-s.siden>=20;
+  }
+  // One sprite batch with at most eight small gold stars. It is hidden on the
+  // title screen, in dialogue, on the boat and on the tower gallery.
+  const stjerneHjaelp = HU ? (() => {
+    const tex=ctex(128,128,(c,W,H)=>{
+      c.clearRect(0,0,W,H);const g=c.createRadialGradient(64,64,4,64,64,64);
+      g.addColorStop(0,'rgba(255,230,151,.70)');g.addColorStop(.4,'rgba(255,211,95,.20)');g.addColorStop(1,'rgba(255,211,95,0)');
+      c.fillStyle=g;c.fillRect(0,0,W,H);
+      c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?17:37,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r;i?c.lineTo(x,y):c.moveTo(x,y);}
+      c.closePath();c.fillStyle='#ffe39c';c.fill();c.strokeStyle='#fff7d7';c.lineWidth=2.5;c.stroke();
+    },{wrap:false});
+    const geo=new THREE.BufferGeometry(),pos=new Float32Array(24);
+    geo.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));
+    geo.setDrawRange(0,0);
+    const mesh=new THREE.Points(geo,new THREE.PointsMaterial({map:tex,color:'#ffffff',size:.94,transparent:true,opacity:.94,depthWrite:false,alphaTest:.02}));
+    mesh.visible=false;mesh.frustumCulled=false;scene.add(mesh);
+    return {mesh,geo,pos,clock:0,vent:{key:null,best:Infinity,siden:0},key:null,calc:-100,x:0,z:0,punkter:[],active:false,worldX:0};
+  })() : null;
+  function stjerneSkjul(reset=false) {
+    if(!stjerneHjaelp)return;const a=stjerneHjaelp;a.active=false;a.mesh.visible=false;
+    if(reset){a.vent.key=null;a.key=null;a.punkter=[];a.calc=-100;}
+  }
+  function stjerneVisning(h,key,maalP,lokal,M_,v,afst){
+    const a=stjerneHjaelp;if(!a)return false;
+    if(!h||!started||!M_.vis||cer||T_.on||T_.busy||MYBOAT.on||(!maalP&&!lokal)){stjerneSkjul(true);return false;}
+    if(paused){stjerneSkjul();return false;}
+    const start=lokal?[lokal.lx,lokal.lz]:[P.pos.x,P.pos.z];
+    const goal=lokal?lokal.til:maalP,stepKey=key+(lokal?':'+goal.join(','):'');
+    const d=lokal?Math.hypot(goal[0]-start[0],goal[1]-start[1]):afst;
+    if(!stjerneVent(a.vent,stepKey,d,a.clock,lokal?1.7:3)){stjerneSkjul();return false;}
+    if(d<(lokal?1.1:2.5)){stjerneSkjul();return false;}
+    if(a.key!==stepKey||a.clock-a.calc>.9&&Math.hypot(start[0]-a.x,start[1]-a.z)>.65||a.clock-a.calc>3.5&&!a.punkter.length){
+      a.key=stepKey;a.calc=a.clock;a.x=start[0];a.z=start[1];
+      let route=null,fri,hoejde;
+      if(lokal){
+        fri=(x,z)=>I.fits(x,z)&&!(I.lockAt&&I.lockAt(x,z));
+        hoejde=(x,z)=>I.height(x,z);
+        const rad=lokal.stadie?.65:Math.min(2.2,Math.max(1.05,(h.inde.r||2.6)*.8));
+        route=stjerneIndeRute(start,goal,rad,fri,hoejde);
+      }else if(v?.sti?.length){
+        fri=M_.stjerneFri;hoejde=(x,z)=>groundAt(x,z,Math.max(3,P.pos.y+.35));
+        // Prefer the arrow's safe straight leg, otherwise follow the actual grid route.
+        route=stjerneLinje(...start,...v.sigte,fri,hoejde)?[v.sigte]:v.sti;
+      }
+      a.punkter=route&&fri?stjernePunkter(start,route,lokal?1.0:2.3,GFX.lav?6:8,fri,hoejde):[];
+      a.worldX=lokal?I.x:0;
+    }
+    a.active=a.punkter.length>0;
+    return a.active;
+  }
+  function stjerneFrame(dt){
+    const a=stjerneHjaelp;if(!a)return;
+    const ok=started&&!paused&&!cer&&!T_.on&&!T_.busy&&!MYBOAT.on&&MAAL.vis;
+    if(ok)a.clock+=dt;
+    if(!ok||!a.active||(I.on?I.x:0)!==a.worldX){a.mesh.visible=false;return;}
+    let n=0;
+    for(const [x,y,z] of a.punkter){
+      // Drop passed stars without adding/removing scene objects.
+      if(Math.hypot(P.pos.x-x-a.worldX,P.pos.z-z)<.55)continue;
+      a.pos.set([x+a.worldX,y+.43+(reduceMotion?0:.055*Math.sin(a.clock*2.4+n*.65)),z],n++*3);
+    }
+    a.geo.attributes.position.needsUpdate=true;a.geo.setDrawRange(0,n);a.mesh.visible=n>0;
+  }
   let hueHestTid=0;
   function huerFrame(dt) {
+    stjerneFrame(dt);
     const ude_ = !I.on && !T_.on, n = S.huer.length;
     const hest=I.on && I.place==='stables'?I.hueHest:null;
     if(hest&&!paused){
@@ -11381,7 +11527,7 @@ const KALENDER = (() => {
   function maalHU(M_, card) {
     const lit = Math.round(frem(S)), lille = $('maal').querySelector('small'), lt = `${K.titel} · ${lit} af ${N} lys`;
     if (lille.textContent !== lt) { lille.textContent = lt; traeTal.textContent = String(lit); traeTal.hidden = !started; $('bNotes').setAttribute('aria-label', `Juletræet, ${lit} af ${N} lys tændt`); }
-    if (!started || !M_.vis || cer) { card.hidden = true; M_.punkt = null; return; }
+    if (!started || !M_.vis || cer) { stjerneSkjul(true); card.hidden = true; M_.punkt = null; return; }
     let id, hvad, hvor, maalP = null, lokal = null, pil = null, altid = true, kort_ = null;   // the arrow shows the way at once
     const h = naesteHue();
     if (!h && !S.traeSet) { id = 'trae'; hvad = 'Gå til juletræet'; kort_ = 'Juletræet';
@@ -11389,7 +11535,7 @@ const KALENDER = (() => {
       else { hvor = K.juletrae.praj; maalP = [trae.x, trae.z]; altid = true; } }
     else if (!h) {
       const iFest = I.on && I.place === K.fest?.place;
-      if (!K.fest || (festSet && !iFest)) { card.hidden = true; M_.punkt = null; return; }
+      if (!K.fest || (festSet && !iFest)) { stjerneSkjul(true); card.hidden = true; M_.punkt = null; return; }
       id = 'fest'; hvad = K.fest.overskrift; kort_ = 'Tårnet';
       if (iFest) hvor = K.fest.mandel && S.grod <= S.mandelI ? 'Find mandlen i risalamanden på det runde bord.' : 'Her er festen. Nisserne sidder ved bordene.';
       else if (I.on && I.place.startsWith('tower')) hvor = 'Tag elevatoren op til restauranten.';
@@ -11400,8 +11546,8 @@ const KALENDER = (() => {
       id = h.id; hvad = `Find hue ${S.huer.length + 1} af ${NH}`; hvor = h.hvor; kort_ = h.sted;
       if (h.inde && I.on && I.place === h.inde.place) {
         const lx=P.pos.x-I.x,lz=P.pos.z,adgang=h.inde.adgang||[h.inde.x,h.inde.z];let til=adgang;
-        for (const w of h.inde.vej || []) if (w.naar(lx, lz)) { til = w.til; break; }
-        lokal = { til, d: Math.hypot(adgang[0]-lx,adgang[1]-lz), lx, lz }; hvor = 'Huen er herinde. ' + (h.inde.place === 'folketing' ? 'Den ligger i Folketingssalen.' : 'Kig dig omkring.');
+        for (const w of h.inde.vej || []) if (!(h.inde.place==='folketing'&&w.til[0]===0&&lx>4.2)&&w.naar(lx, lz)) { til = w.til; break; }
+        lokal = { til, stadie:til!==adgang, d: Math.hypot(adgang[0]-lx,adgang[1]-lz), lx, lz }; hvor = 'Huen er herinde. ' + (h.inde.place === 'folketing' ? 'Den ligger i Folketingssalen.' : 'Kig dig omkring.');
       }
       else if (h.taarn && T_.on) { const d = angDiff(h.taarn.f, P.face); hvor = 'Drej rundt, til du ser huen på rækværket.'; if (Math.abs(d) > 0.3) pil = d; }
       else if (h.taarn && I.on && I.place.startsWith('tower')) hvor = 'Tag elevatoren op til Udsigten.';
@@ -11411,7 +11557,7 @@ const KALENDER = (() => {
     // stuck? the distance has not shrunk by 3 m in 30 seconds (counted again when she goes in or out)
     const key = id + (I.on ? I.place : T_.on ? 'T' : 'ude');
     let afst = null, v = null;
-    if (maalP && !MYBOAT.on) { v = M_.vej(P.pos.x, P.pos.z, maalP); afst = v ? v.len : Math.hypot(maalP[0] - P.pos.x, maalP[1] - P.pos.z); }
+    if (maalP && !MYBOAT.on) { v = M_.vej(P.pos.x, P.pos.z, maalP, !!h); afst = v ? v.len : Math.hypot(maalP[0] - P.pos.x, maalP[1] - P.pos.z); }
     else if (maalP) afst = Math.hypot(maalP[0] - P.pos.x, maalP[1] - P.pos.z);
     else if (lokal) afst = lokal.d;
     if (vink.id !== key) { vink.id = key; vink.best = afst ?? Infinity; vink.t0 = tid; }
@@ -11425,6 +11571,11 @@ const KALENDER = (() => {
       const dx = lokal.til[0] - lokal.lx, dz = lokal.til[1] - lokal.lz;
       if (Math.hypot(dx, dz) > 1.5) pil = Math.atan2(dx, dz) - (cam.yaw + Math.PI);
       hvor = h?.inde?.hest&&lokal.d<=3 ? 'Se huen på den hvide hest' : `Følg pilen · ${Math.max(1, Math.round(lokal.d))} m`;
+    }
+    if(stjerneVisning(h,key,maalP,lokal,M_,v,afst)){
+      hvor='Følg de gyldne stjerner';
+      const p=stjerneHjaelp.punkter.find(q=>Math.hypot(q[0]+stjerneHjaelp.worldX-P.pos.x,q[2]-P.pos.z)>.55);
+      if(p)pil=Math.atan2(p[0]+stjerneHjaelp.worldX-P.pos.x,p[2]-P.pos.z)-(cam.yaw+Math.PI);
     }
     M_.punkt = vis && maalP ? maalP : null;
     if ($('maalHvad').textContent !== hvad) { $('maalHvad').textContent = hvad; card.classList.remove('ny'); void card.offsetWidth; card.classList.add('ny'); }
@@ -11581,7 +11732,7 @@ const KALENDER = (() => {
     gemT -= dt; if (gemT < 0) { gemT = 20; gem(); }
   });
 
-  const test = { get S() { return S; }, julPynt, DOERE, NISSER, FEST, mandel: () => mandel, lur: () => LUR && { x: LUR.x, z: LUR.z, vis: LUR.f.root.visible, flugt: LUR.flugt, skala: LUR.skala, nr: LUR.nr }, fyrInfo: () => ({ vis: fyr.visible, raketter: raketter.length, levende: Array.from(fLiv).filter(v => v > 0).length, festTid: +festTid.toFixed(1) }), md: MINISTRY_DOORS, taarn: FX.tower, fest: s => { festTid = s; }, vejr: () => { vejr(0, true); ev = lysNu(); return [sneNu, faldNu, ev]; }, sne: () => ({ fnug: !!sne, vis: !!sne && sne.visible, tegnet: sne ? sne.geometry.drawRange.count : 0, u: SNE_U.value, fald: +faldNu.toFixed(3), byge: KR || HU ? { ...byge } : null, inde: I.on }), vaeg: (x, z, retning) => vaeg({ ved: [x, z], retning }), aabn: nr => stempl(L[nr]), taend, krans: () => krans_, til: nr => { const d = DOERE.find(d => d.l.nr === nr); P.pos.set(d.staa[0], 0, d.staa[1]); camInit = false; }, nulstil: () => { try { localStorage.removeItem(GEM); } catch (e) {} gemt = null; valg = 'nyt'; S = ny(); startKnapper(); }, HUO, VAERTER, TRAENISSER, trae: () => trae, cer: () => cer && { t: +cer.t.toFixed(2) }, tag: id => { const o = HUO.find(o => o.h.id === id); if (o) tagHue(o); }, gem, udsigt: () => udsigtRT, vink: () => ({ ...vink, tid }) };
+  const test = { get S() { return S; }, julPynt, stjernerute:()=>stjerneHjaelp&&({active:stjerneHjaelp.active,clock:stjerneHjaelp.clock,points:stjerneHjaelp.punkter.slice(),siden:stjerneHjaelp.vent.siden}), DOERE, NISSER, FEST, mandel: () => mandel, lur: () => LUR && { x: LUR.x, z: LUR.z, vis: LUR.f.root.visible, flugt: LUR.flugt, skala: LUR.skala, nr: LUR.nr }, fyrInfo: () => ({ vis: fyr.visible, raketter: raketter.length, levende: Array.from(fLiv).filter(v => v > 0).length, festTid: +festTid.toFixed(1) }), md: MINISTRY_DOORS, taarn: FX.tower, fest: s => { festTid = s; }, vejr: () => { vejr(0, true); ev = lysNu(); return [sneNu, faldNu, ev]; }, sne: () => ({ fnug: !!sne, vis: !!sne && sne.visible, tegnet: sne ? sne.geometry.drawRange.count : 0, u: SNE_U.value, fald: +faldNu.toFixed(3), byge: KR || HU ? { ...byge } : null, inde: I.on }), vaeg: (x, z, retning) => vaeg({ ved: [x, z], retning }), aabn: nr => stempl(L[nr]), taend, krans: () => krans_, til: nr => { const d = DOERE.find(d => d.l.nr === nr); P.pos.set(d.staa[0], 0, d.staa[1]); camInit = false; }, nulstil: () => { try { localStorage.removeItem(GEM); } catch (e) {} gemt = null; valg = 'nyt'; S = ny(); startKnapper(); }, HUO, VAERTER, TRAENISSER, trae: () => trae, cer: () => cer && { t: +cer.t.toFixed(2) }, tag: id => { const o = HUO.find(o => o.h.id === id); if (o) tagHue(o); }, gem, udsigt: () => udsigtRT, vink: () => ({ ...vink, tid }) };
   const kal = { begynd, efterStart, startKnapper, aabnKort, maal, lys: lysNu, morgenNu: () => !!S.morgen && faerdig(S), hjaelp: K.hjaelp, titel: K.titel, test };
   FX.kal = kal; startKnapper();
   return kal;
