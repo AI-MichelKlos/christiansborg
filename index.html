@@ -4093,81 +4093,13 @@ TX.glassGrid = ctex(64, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 
   }
 }
 
-// ======================================================================== HOLMENS KIRKE (anchor forge from 1563, a church since 1619)
-// A red brick cross with green copper roofs, Dutch gables at the four ends and a slim spire over the crossing (45 m).
-// Next to it the long chapel along the canal. Outlines and heights from the 3D parts in OpenStreetMap.
-{
-  const body = [[215.0, -58.0], [206.6, -49.7], [201.7, -44.9], [212.7, -35.4], [225.9, -47.9], [236.6, -37.3], [247.3, -47.5], [237.4, -58.2], [249.8, -71.2], [237.8, -81.2], [225.7, -69.1], [214.7, -79.7], [204.0, -68.6]];
-  const EAVE = 12.5, brick = toon('#ffffff', { map: brickTex('#ad4f37', '#7a3526') }), cop = tm('#5aa58e'), copD = tm('#468a75'), sand = tm('#e6d6b0');
-  const g = new THREE.ExtrudeGeometry(shapeOf([body]), { depth: EAVE, bevelEnabled: false, curveSegments: 1 }); g.rotateX(-Math.PI / 2);
-  mesh(g, brick, 0, 0, 0, { edges: 25 });
-  for (const e of edgesOf(body)) { if (e.len < 7) continue; const n = Math.floor((e.len - 2) / 4.5); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; addWin('arch', e.a[0] + (e.b[0] - e.a[0]) * t + e.nx * WOFF, 6.2, e.a[1] + (e.b[1] - e.a[1]) * t + e.nz * WOFF, e.ry, 1.8, 4.8, 0.6); } }
-  const R = [[1, 0], [1, 0.07], [0.87, 0.13], [0.87, 0.26], [0.73, 0.31], [0.73, 0.44], [0.58, 0.49], [0.58, 0.62], [0.42, 0.67], [0.42, 0.8], [0.25, 0.85], [0.25, 0.94], [0.1, 0.97], [0, 1]];
-  const dutch = (hw, h, th) => prismGeo([...R.map(([u, v]) => [u * hw, v * h]), ...R.slice(0, -1).reverse().map(([u, v]) => [-u * hw, v * h])], th);
-  for (const [a, b, c, d] of [[[201.7, -44.9], [212.7, -35.4], [249.8, -71.2], [237.8, -81.2]], [[236.6, -37.3], [247.3, -47.5], [214.7, -79.7], [204.0, -68.6]]]) {
-    const e1 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], e2 = [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2], len = Math.hypot(e2[0] - e1[0], e2[1] - e1[1]), span = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const G = new THREE.Group(); G.position.set((e1[0] + e2[0]) / 2, 0, (e1[1] + e2[1]) / 2); G.rotation.y = Math.atan2(-(e2[1] - e1[1]), e2[0] - e1[0]); world.add(G);
-    gableRoof(len - 0.6, span, 7, cop, 0, EAVE, 0, { parent: G, over: 0.35, capMat: copD });
-    for (const s of [-1, 1]) {
-      const ge = dutch(span / 2, 9, 0.8); ge.rotateY(Math.PI / 2); mesh(ge, brick, s * (len / 2 - 0.3), EAVE, 0, { parent: G, edges: 30 });
-      mesh(new THREE.ConeGeometry(0.3, 1.4, 8), sand, s * (len / 2 - 0.3), EAVE + 9.6, 0, { parent: G });
-      box(span + 0.4, 0.4, 1.1, sand, s * (len / 2 - 0.3), EAVE - 0.2, 0, { parent: G, cast: false, ry: Math.PI / 2 });
-    }
-  }
-  // the spire over the crossing: an eight-sided lantern, a copper cap and a thin spire with a gold ball
-  const T = [223.5, -58.7];
-  mesh(new THREE.CylinderGeometry(2.4, 2.6, 7.5, 8), cop, T[0], 19.5 + 3.75, T[1], { edges: 30 });
-  for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2; addWin('arch', T[0] + Math.sin(a) * 2.45, 23.5, T[1] + Math.cos(a) * 2.45, a, 0.8, 2.2, 0.7); }
-  mesh(new THREE.CylinderGeometry(1.0, 2.8, 3.2, 8), copD, T[0], 27 + 1.6, T[1], { edges: 30 });
-  mesh(new THREE.ConeGeometry(0.9, 15, 8), cop, T[0], 30 + 7.5, T[1], { edges: 30 });
-  mesh(new THREE.SphereGeometry(0.35, 10, 8), GOLD, T[0], 45.2, T[1]);
-  // the porch on the west side
-  building([[[195, -59], [191, -54], [198, -48], [203, -53]]], 9, '#ad4f37', '#3a3f48');
-  building([[[203, -53], [198, -48], [202, -45], [207, -50]]], 8, '#ad4f37', '#3a3f48');
-
-  // The burial chapel (Gravkapellet) along the canal, built 1705-08 by J.C. Ernst in Dutch baroque (lex.dk/Holmens_Kirke):
-  // one long brick front, 21 bays split 8 + 5 + 8 by pilasters, the middle five with segmental-arched windows. Here: the
-  // same brick as the church, a granite plinth, sandstone pilasters, sills and a sandstone cornice, tall windows in every
-  // bay. It has its own random numbers, so nothing else in the world moves.
-  const CH = [[213, -35], [263, -2], [267, -12], [219, -41]], CH_H = 9, chRand = mulberry32(1708);
-  const chRing = (r, y0, y1, mat, edg) => { const eg = new THREE.ExtrudeGeometry(shapeOf([r]), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }); eg.rotateX(-Math.PI / 2); return mesh(eg, mat, 0, y0, 0, edg ? { edges: 25 } : { cast: false }); };
-  const chG = new THREE.ExtrudeGeometry(shapeOf([CH]), { depth: CH_H, bevelEnabled: false, curveSegments: 1 }); chG.rotateX(-Math.PI / 2);
-  mesh(chG, brick, 0, 0, 0, { edges: 25 });
-  const chRoof = new THREE.ShapeGeometry(shapeOf([CH])); chRoof.rotateX(-Math.PI / 2); mesh(chRoof, tm(ROOF_COPPER, true), 0, CH_H + 0.05, 0, { cast: false });
-  chRing(insetRing(CH, -0.28), 0, 0.9, tm('#7d7468'), true);   // the granite plinth
-  chRing(insetRing(CH, -0.4), CH_H - 0.65, CH_H, sand, true);   // the sandstone cornice
-  chRing(insetRing(CH, -0.12), CH_H - 1.0, CH_H - 0.65, sand);   // a thin band under it
-  const chStone = [];   // pilasters and sills, drawn as one instanced mesh
-  const chBlock = (x, y, z, ry, w, h, d) => { _e.set(0, ry, 0, 'YXZ'); _q.setFromEuler(_e); chStone.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y + h / 2, z), _q.clone(), new THREE.Vector3(w, h, d))); };
-  const chFree = (x, z) => !ptIn(body, x, z);   // not against the church itself
-  for (const e of edgesOf(CH)) {
-    const ry = Math.atan2(e.nx, e.nz), at = (t, off) => [e.a[0] + (e.b[0] - e.a[0]) * t + e.nx * off, e.a[1] + (e.b[1] - e.a[1]) * t + e.nz * off];
-    if (e.len > 30) {   // a long front: 21 bays, 8 + 5 + 8
-      const nb = 21;
-      for (let i = 0; i <= nb; i++) {
-        const t = i / nb, wide = i === 8 || i === 13, [x, z] = at(t, 0.1);
-        if (chFree(x + e.nx * 1.2, z + e.nz * 1.2)) chBlock(x, 0.9, z, ry, wide ? 1.0 : 0.55, CH_H - 1.0 - 0.9, 0.36);
-      }
-      for (let i = 0; i < nb; i++) {
-        const t = (i + 0.5) / nb, [x, z] = at(t, WOFF);
-        if (!chFree(x + e.nx * 1.2, z + e.nz * 1.2)) continue;
-        const mid = i >= 8 && i < 13;
-        husChapelWin(mid ? 'arch' : 'rect', x, 4.55, z, ry);
-        const [sx, sz] = at(t, 0.1); chBlock(sx, 2.3, sz, ry, 1.75, 0.16, 0.36);
-      }
-    } else if (e.len > 8 && chFree(e.mx + e.nx * 1.2, e.mz + e.nz * 1.2)) {   // the east gable: one window in the middle
-      const [x, z] = at(0.5, WOFF); husChapelWin('arch', x, 4.55, z, ry); const [sx, sz] = at(0.5, 0.1); chBlock(sx, 2.3, sz, ry, 1.75, 0.16, 0.36);
-    }
-  }
-  function husChapelWin(kind, x, y, z, ry) {
-    _e.set(0, ry, 0, 'YXZ'); _q.setFromEuler(_e);
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), _q.clone(), new THREE.Vector3(1.4, 4.6, 1));
-    WIN[kind] = WIN[kind] || { lit: [], dark: [] };
-    (chRand() < 0.3 ? WIN[kind].lit : WIN[kind].dark).push(m);
-  }
-  const stoneIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), sand, chStone.length);
-  chStone.forEach((m, i) => stoneIM.setMatrixAt(i, m)); stoneIM.castShadow = true; stoneIM.receiveShadow = true; stoneIM.frustumCulled = false; world.add(stoneIM);
-}
+// ======================================================================== HOLMENS KIRKE
+// Hele kirken, tagrytteren, hovedindgangen og gravkapellet ligger i sit eget modul, holmens-kirke.js. Der står også
+// kilderne til, hvordan den rigtige kirke ser ud.
+(await import('./holmens-kirke.js')).holmensKirke({
+  THREE, world, mesh, box, boxGeo, tm, toon, ctex, prismGeo, shapeOf, edgesOf, insetRing, ptIn,
+  mulberry32, GOLD, WOFF, WIN, _e, _q, SCENEVISNING, addGlow,
+});
 
 // ======================================================================== KULTURMINISTERIET (Assistenshuset, Nybrogade 2)
 // The old royal pawnbroker's house at the corner of Gammel Strand, across the canal from Slotsholmen. Built as a
