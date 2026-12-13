@@ -6552,6 +6552,7 @@ FX.hojbroLight = HOJBRO_LIGHT;
 // A fictional temporary layout. Photographs inform the equipment and setting only.
 const PRESS=(()=>{
   const ry=.582,c=Math.cos(ry),sn=Math.sin(ry),x=104,z=-14;
+  const jul=KALDATA?.spil==='huer';
   const at=(a,b)=>[x+c*a+sn*b,z-sn*a+c*b];
   const r=new THREE.Group();r.position.set(x,0,z);r.rotation.y=ry;r.userData.noMerge=true;NYERE.push(r);world.add(r);
   const white=new THREE.MeshStandardMaterial({color:'#e0e0d7',roughness:.6}),navy=new THREE.MeshStandardMaterial({color:'#354c59'}),black=new THREE.MeshStandardMaterial({color:'#242925'}),steel=new THREE.MeshStandardMaterial({color:'#9caaa8',metalness:.65,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:'#364d54',roughness:.3}),glow=new THREE.MeshBasicMaterial({color:'#fff1c4'});
@@ -6559,20 +6560,76 @@ const PRESS=(()=>{
   function rod(a,b,rad=.035,m=steel,parent=r){const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),v=bv.clone().sub(av);const q=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,v.length(),8),m);q.position.copy(av.add(bv).multiplyScalar(.5));q.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());parent.add(q);}
   function label(text,w,h,a,y,b,rot=0,parent=r){const tex=ctex(512,128,(c,W,H)=>{c.fillStyle='#304952';c.fillRect(0,0,W,H);c.fillStyle='#f3eedf';c.font='bold 40px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(text,W/2,H/2,W-30);},{wrap:false});const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));q.position.set(a,y,b);q.rotation.y=rot;parent.add(q);}
   function footprint(a,b,w,d,h){const ring=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([u,v])=>at(a+u,b+v));pcols.push({rings:[ring],...bboxOf(ring),top:h,bot:0});}
+  // Detailed but batched equipment, confined to the existing press site.
+  const red=new THREE.MeshStandardMaterial({color:'#a92e34',roughness:.43}),
+    amber=new THREE.MeshBasicMaterial({color:'#ffc36e'}),
+    screenBlue=new THREE.MeshBasicMaterial({color:'#7293a6'}),
+    rubber=new THREE.MeshStandardMaterial({color:'#202427',roughness:.94});
   function van(a,b,colour,radio){
     const v=new THREE.Group();v.position.set(a,0,b);r.add(v);
-    box(2.4,1.75,4.5,colour,0,.65,.15,{parent:v,cast:false});box(2.35,1.2,1.5,white,0,.65,-2.35,{parent:v,cast:false});box(2.15,.75,.06,glass,0,1.5,-3.12,{parent:v,cast:false});
+    if(jul&&radio){
+      // A real open rear compartment, instead of a solid van with a painted opening.
+      box(2.4,.15,4.5,colour,0,.65,.15,{parent:v,cast:false});
+      box(2.4,.13,4.5,colour,0,2.27,.15,{parent:v,cast:false});
+      for(const s of [-1,1])box(.12,1.48,4.5,colour,s*1.14,.80,.15,{parent:v,cast:false});
+      box(2.2,1.48,.13,colour,0,.80,-2.03,{parent:v,cast:false});
+    }else box(2.4,1.75,4.5,colour,0,.65,.15,{parent:v,cast:false});
+    box(2.35,1.2,1.5,white,0,.65,-2.35,{parent:v,cast:false});box(2.15,.75,.06,glass,0,1.5,-3.12,{parent:v,cast:false});
     for(const side of [-1,1]){
       box(.05,.65,1.05,glass,side*1.2,1.45,-2.32,{parent:v,cast:false});box(.12,.14,.32,black,side*1.25,1.1,-1.83,{parent:v,cast:false});
       for(const zz of [-2,1.65])mesh(new THREE.CylinderGeometry(.47,.47,.22,16),black,side*1.22,.47,zz,{parent:v,rz:Math.PI/2,cast:false});
       label(radio?'RADIO · SENDEVOGN':'TV · SENDEVOGN',3,.55,side*1.22,1.5,.25,side*Math.PI/2,v);
+      if(jul){
+        const vx=side*1.23;
+        box(.035,.13,4.32,radio?white:navy,vx,1.02,.15,{parent:v,cast:false});
+        box(.034,1.04,.024,black,vx,.97,-1.69,{parent:v,cast:false});
+        box(.06,.055,.23,steel,vx,1.28,-2.12,{parent:v,cast:false});
+        rod([side*1.19,1.35,-2.54],[side*1.43,1.35,-2.62],.031,black,v);
+        box(.12,.25,.16,glass,side*1.45,1.30,-2.63,{parent:v,cast:false});
+        for(const zz of [-2,1.65]){
+          mesh(new THREE.CylinderGeometry(.28,.28,.035,12),steel,side*1.345,.47,zz,{parent:v,rz:Math.PI/2,cast:false});
+          mesh(new THREE.CylinderGeometry(.105,.105,.044,10),black,side*1.37,.47,zz,{parent:v,rz:Math.PI/2,cast:false});
+          for(let j=0;j<5;j++){const a=j*Math.PI*2/5;mesh(new THREE.SphereGeometry(.027,5,4),steel,side*1.37,.47+Math.cos(a)*.16,zz+Math.sin(a)*.16,{parent:v,cast:false});}
+        }
+        box(.035,.09,.18,amber,vx,.94,-1.3,{parent:v,cast:false});
+      }
     }
     for(const dx of [-.85,.85]){box(.45,.2,.07,glow,dx,.83,-3.16,{parent:v,cast:false});box(.18,.35,.08,black,dx,.85,2.44,{parent:v,cast:false});}
+    if(jul){
+      box(2.36,.18,.16,rubber,0,.57,-3.15,{parent:v,cast:false});
+      box(1.34,.27,.055,black,0,.85,-3.17,{parent:v,cast:false});
+      for(let j=0;j<4;j++)box(1.25,.017,.024,steel,0,.89+j*.06,-3.205,{parent:v,cast:false});
+      box(.47,.12,.026,white,0,.65,-3.25,{parent:v,cast:false});
+      box(2.36,.17,.16,rubber,0,.53,2.46,{parent:v,cast:false});
+      for(const s of [-1,1]){
+        box(.16,.29,.06,red,s*1.02,.91,2.46,{parent:v,cast:false});
+        box(.16,.08,.065,amber,s*1.02,1.18,2.46,{parent:v,cast:false});
+        rod([s*.79,2.4,-1.6],[s*.79,2.4,1.9],.027,steel,v);
+      }
+      box(.78,.16,.78,white,-.53,2.40,-1.13,{parent:v,cast:false});
+      for(let i=0;i<5;i++)box(.62,.018,.035,black,-.53,2.56,-1.4+i*.12,{parent:v,cast:false});
+      rod([.72,2.4,-.78],[.72,3.05,-.70],.018,black,v);
+      rod([-.65,2.4,1.64],[-.65,3.15,1.64],.018,steel,v);
+    }
     rod([0,2.4,1],[0,3.35,1],.045,steel,v);
     const dish=new THREE.Mesh(new THREE.SphereGeometry(.66,20,10,0,Math.PI*2,0,Math.PI/2),white);dish.scale.y=.3;dish.position.set(0,3.4,1);dish.rotation.x=-.55;v.add(dish);rod([0,3.4,1],[0,3.9,.65],.025,black,v);
     if(radio){   // the radio van stands open at the back: a lit desk with a mixer and a reel of cable
-      box(2.1,1.45,.02,new THREE.MeshBasicMaterial({color:'#f2d9a0'}),0,.72,2.415,{parent:v,cast:false});
-      box(1.7,.06,.36,black,0,.98,2.6,{parent:v,cast:false});box(.9,.08,.26,steel,-.3,1.04,2.6,{parent:v,cast:false});box(.42,.3,.04,glass,.45,1.04,2.47,{parent:v,cast:false});
+      if(jul){
+        box(2.1,1.45,.025,new THREE.MeshStandardMaterial({color:'#a89d83',roughness:.85}),0,.80,1.36,{parent:v,cast:false});
+        box(1.75,.05,.62,black,0,1.05,1.93,{parent:v,cast:false});
+        box(1.30,.07,.37,steel,-.10,1.11,1.93,{parent:v,cast:false});
+        for(let i=0;i<7;i++){
+          box(.025,.013,.21,black,-.65+i*.17,1.19,1.93,{parent:v,cast:false});
+          box(.08,.034,.07,white,-.65+i*.17,1.20,1.88+(i%3)*.07,{parent:v,cast:false});
+          box(.045,.018,.045,i%3===0?amber:screenBlue,-.65+i*.17,1.19,1.76,{parent:v,cast:false});
+        }
+        box(.63,.39,.09,black,.57,1.39,1.43,{parent:v,cast:false});
+        box(.55,.29,.025,screenBlue,.57,1.44,1.49,{parent:v,cast:false});
+        for(let i=0;i<6;i++)box(.035,.05+(i%3)*.048,.025,glow,.37+i*.08,1.49,1.51,{parent:v,cast:false});
+        const strip=new THREE.MeshBasicMaterial({color:'#ffe5ac'});
+        box(1.35,.04,.055,strip,0,2.20,1.73,{parent:v,cast:false});
+      }else box(2.1,1.45,.02,new THREE.MeshBasicMaterial({color:'#f2d9a0'}),0,.72,2.415,{parent:v,cast:false});
+      if(!jul){box(1.7,.06,.36,black,0,.98,2.6,{parent:v,cast:false});box(.9,.08,.26,steel,-.3,1.04,2.6,{parent:v,cast:false});box(.42,.3,.04,glass,.45,1.04,2.47,{parent:v,cast:false});}
       for(const side of [-1,1]){const d=new THREE.Group();d.position.set(side*1.2,.65,2.4);d.rotation.y=side*1.9;v.add(d);box(1.18,1.7,.05,colour,-side*.59,0,0,{parent:d,cast:false});}
     }
     footprint(a,b-.35,2.6,6,2.5);
@@ -6583,12 +6640,30 @@ const PRESS=(()=>{
     b(.13,.55,.13,steel,a,1.1,0);b(.55,.45,.85,black,a,1.65,-.1);b(.7,.035,.7,black,a,2.1,-.25);
     mesh(new THREE.CylinderGeometry(.18,.2,.38,14),glass,a,1.86,-.7,{parent:r,rx:Math.PI/2,cast:false});b(.18,.22,.16,black,a+.36,1.86,.1);
     rod([a,1.7,.25],[a+.25,1.5,.8],.025,black);const p=at(a,0);colCirc(p[0],p[1],.65,2.2);
+    if(jul){
+      // Lens hood, viewfinder, carrying handle, red tally lamp and tripod braces.
+      mesh(new THREE.CylinderGeometry(.23,.23,.17,12,1,true),black,a,1.86,-.89,{parent:r,rx:Math.PI/2,cast:false});
+      mesh(new THREE.CylinderGeometry(.15,.15,.035,14),screenBlue,a,1.86,-.81,{parent:r,rx:Math.PI/2,cast:false});
+      b(.16,.14,.12,red,a-.17,2.13,-.30);
+      b(.22,.14,.28,black,a+.37,2.03,.22);
+      b(.13,.095,.025,screenBlue,a+.37,2.055,.375);
+      rod([a-.18,2.17,.1],[a-.18,2.31,.1],.027,black);
+      rod([a-.18,2.31,.1],[a+.18,2.31,.1],.027,black);
+      rod([a+.18,2.31,.1],[a+.18,2.17,.1],.027,black);
+      for(let j=0;j<3;j++){const a0=j*Math.PI*2/3;rod([a+Math.cos(a0)*.39,.68,Math.sin(a0)*.39],[a,.96,0],.021,steel);}
+    }
   }
   for(const a of [-6.8,6.8]){
     for(let j=0;j<3;j++){const t=j*Math.PI*2/3;rod([a+Math.cos(t)*.6,.03,-2+Math.sin(t)*.6],[a,1,-2],.03,black);}
     rod([a,.2,-2],[a,3.2,-2],.04,steel);b(1,.65,.12,black,a,2.8,-2);b(.87,.5,.025,glow,a,2.88,-2.08);
     const p=at(a,-2);colCirc(p[0],p[1],.65,3.4);
-    const pool=new THREE.Mesh(new THREE.CircleGeometry(2.4,24),new THREE.MeshBasicMaterial({color:'#ffe7a4',transparent:true,opacity:.09,depthWrite:false}));pool.rotation.x=-Math.PI/2;pool.position.set(a,.025,-3.5);r.add(pool);
+    const pool=new THREE.Mesh(new THREE.PlaneGeometry(5.6,4.6),new THREE.MeshBasicMaterial({map:TX.glow,color:'#ffe7a4',transparent:true,opacity:jul?.24:.12,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));pool.rotation.x=-Math.PI/2;pool.position.set(a,.042,-3.5);r.add(pool);
+    if(jul){
+      for(const s of [-1,1])b(.11,.69,.36,black,a+s*.5,2.77,-2.22);
+      for(const yy of [2.83,3.42])b(1.08,.085,.36,black,a,yy,-2.22);
+      // A softly lit LED panel, not a real shadow-casting lamp.
+      for(let i=0;i<7;i++)b(.085,.38,.012,glow,a-.36+i*.12,2.94,-2.106);
+    }
   }
   // Worktable, microphone and cable reels; cables remain flush with the paving.
   b(2.4,.12,1.2,white,9,.8,4);for(const a of [8,10])for(const b0 of [3.55,4.45])rod([a,0,b0],[a,.8,b0],.04);
@@ -6597,6 +6672,12 @@ const PRESS=(()=>{
   for(const a of [-8,8]){mesh(new THREE.CylinderGeometry(.3,.3,.24,12),black,a,.32,7,{parent:r,rx:Math.PI/2});b(.8,.2,.7,black,a,0,7);const p=at(a,7);colCirc(p[0],p[1],.5,.65);}
   for(const a of [-4,2.5,5]){const pts=[new THREE.Vector3(a,.035,.8),new THREE.Vector3(a,.035,3),new THREE.Vector3(a+1,.035,4.8)];r.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:'#353c36'})));}
   for(const a of [-9,9]){rod([a,0,-4.5],[a,1.6,-4.5],.045,steel);label('PRESSE',1.6,.45,a,1.65,-4.5,Math.PI);const p=at(a,-4.5);colCirc(p[0],p[1],.2,1.9);}
+  if(jul){
+    // Visible mixer display and a small equipment case under the existing table.
+    b(.59,.34,.018,screenBlue,9,1.01,4.245);
+    for(let i=0;i<5;i++)b(.047,.06+.035*(i%3),.015,glow,8.80+i*.086,1.06,4.262);
+    b(.72,.42,.49,black,9.40,.035,4.18);b(.45,.06,.06,steel,9.40,.46,4.18);
+  }
   bakeGroup(r);
   // An interview in front of the lights: a woman speaks into a microphone on a stand, and a camerawoman films her with a
   // camera on her shoulder. The figures face +z, so the speaker turns toward the cameras and the camerawoman toward the palace.
@@ -6616,15 +6697,77 @@ const PRESS=(()=>{
   fotograf.root.position.set(.5,0,-2.15);fotograf.root.rotation.y=Math.PI;iv.add(fotograf.root);
   const rec=mesh(new THREE.SphereGeometry(.018,6,4),new THREE.MeshBasicMaterial({color:'#ff3b30'}),-.17,1.79,.33,{parent:fotograf.g,cast:false});
   for(const [px,pz,rad] of [[.5,-4.4,.35],[.5,-3.85,.25],[.5,-2.15,.4]]){const q=at(px,pz);colCirc(q[0],q[1],rad,1.9);}
+  function pressPhotoPose(time){
+    // A short route along the open front side, with a pause to take a photograph.
+    const t=((time%18)+18)%18;
+    const smooth=u=>u*u*(3-2*u);
+    const a=-2.45,b=2.75,z=-6.1;
+    if(t<4)return{x:a,z,walking:false,facing:Math.atan2(.5-a,-4.4-z),shutter:t>2&&t<2.18};
+    if(t<9)return{x:a+(b-a)*smooth((t-4)/5),z,walking:true,facing:Math.PI/2,shutter:false};
+    if(t<13)return{x:b,z,walking:false,facing:Math.atan2(.5-b,-4.4-z),shutter:t>11&&t<11.18};
+    return{x:b+(a-b)*smooth((t-13)/5),z,walking:true,facing:-Math.PI/2,shutter:false};
+  }
+  function pressInterviewPose(time){
+    const t=((time%16)+16)%16,edge=(u)=>Math.max(0,Math.min(1,u)),q=edge(Math.min(t-.15,4.6-t)/.8);
+    const ask=q*q*(3-2*q),answer=edge(Math.min(t-4.5,15.7-t)/1.1);
+    return{ask,answer:answer*answer*(3-2*answer),nod:ask*.07*Math.sin(t*3.1)};
+  }
+  let reporter=null,photo=null,pressTime=0;
+  if(jul){
+    // Fictional reporter and a fictional politician (the existing speaker).
+    reporter=menneske({coat:'#344a58',trousers:'#333942',hair:'#654838',hairStyle:'kort',skin:'#e3b58f',toerklaede:'#9a8265',detalje:'lav',skygge:false,
+      arm:[(sh,part,m,el)=>{
+        sh.rotation.x=-.96;sh.rotation.z=-.13;el.rotation.x=-.55;
+        part(cyl(.029,.033,.20,9),m('#24282c'),el,0,-.31,.045,0).rotation.x=Math.PI/2;
+        part(kasse(.09,.09,.09),m('#eee9df'),el,0,-.31,.12,0);
+        part(kugle(.049,8,6),m('#25262b'),el,0,-.31,.205,0);
+      },null],grupper:f=>[f.g,f.head,...f.arms,...f.elbows]});
+    reporter.root.position.set(-.65,0,-4.0);reporter.root.rotation.y=Math.atan2(1.15,-.4);iv.add(reporter.root);
+    photo=menneske({kvinde:true,coat:'#586951',trousers:'#303640',hair:'#5e4639',hairStyle:'knold',skin:'#d9af8a',detalje:'lav',gang:true,skygge:false,
+      foer:f=>{for(let i=0;i<2;i++){f.arms[i].rotation.x=-1.24;f.arms[i].rotation.z=i===0?-.2:.2;f.elbows[i].rotation.x=-1.10;}},
+      extra:(g,head,part,m)=>{
+        part(kasse(.26,.17,.16),m('#22282c'),g,0,1.65,.29);
+        part(cyl(.085,.085,.16,12),m('#353b3c'),g,0,1.65,.43,0).rotation.x=Math.PI/2;
+        part(cyl(.064,.064,.023,12),m('#8aa9b8'),g,0,1.65,.525,0).rotation.x=Math.PI/2;
+        part(kasse(.09,.06,.09),m('#2b3135'),g,0,1.765,.29,0);
+      }});
+    const pose=pressPhotoPose(0);photo.root.position.set(pose.x,0,pose.z);photo.root.rotation.y=pose.facing;iv.add(photo.root);
+    const q=at(-.65,-4);colCirc(q[0],q[1],.32,1.9);
+  }
   HOOKS.frame.push((dt,t)=>{   // she talks with her right hand; the camerawoman sways a little; the red light blinks
-    if(Math.hypot(P.pos.x-x,P.pos.z-z)>70)return;
-    taler.arms[0].rotation.x=-.45+Math.sin(t*1.7)*.12+Math.sin(t*3.1)*.05;taler.head.rotation.y=Math.sin(t*.6)*.08;taler.head.rotation.x=Math.sin(t*2.3)*.03;
-    fotograf.g.rotation.y=Math.sin(t*.5)*.04;rec.visible=Math.sin(t*4)>-.2;
+    if(Math.hypot(P.pos.x-x,P.pos.z-z)>70||paused)return;
+    if(!jul){
+      taler.arms[0].rotation.x=-.45+Math.sin(t*1.7)*.12+Math.sin(t*3.1)*.05;taler.head.rotation.y=Math.sin(t*.6)*.08;taler.head.rotation.x=Math.sin(t*2.3)*.03;
+      fotograf.g.rotation.y=Math.sin(t*.5)*.04;rec.visible=Math.sin(t*4)>-.2;return;
+    }
+    if(!started||reduceMotion||FX.interior?.on||FX.tower?.on)return;
+    pressTime+=Math.max(0,Math.min(dt,.05));
+    const a=pressInterviewPose(pressTime),p=pressPhotoPose(pressTime),s=pressTime;
+    taler.arms[0].rotation.x=-.33-a.answer*(.18+.16*Math.sin(s*1.7));
+    taler.head.rotation.y=-.12-a.ask*.24;
+    taler.head.rotation.x=a.answer*Math.sin(s*2.1)*.045;
+    reporter.arms[0].rotation.x=-.62-a.answer*.58;
+    reporter.elbows[0].rotation.x=-.83+a.answer*.31;
+    reporter.head.rotation.x=a.nod;
+    reporter.head.rotation.y=.08+a.ask*.09*Math.sin(s*1.4);
+    fotograf.g.rotation.y=Math.sin(s*.52)*.08;
+    rec.visible=true;
+    const pos=at(p.x,p.z),afstand=Math.hypot(P.pos.x-pos[0],P.pos.z-pos[1]);
+    // Do not advance through Ida: wait until she is clear, and avoid teleporting.
+    const delta=Math.hypot(p.x-photo.root.position.x,p.z-photo.root.position.z);
+    const want=afstand<1.2?0:Math.min(delta,Math.max(0,dt)*1.6);
+    if(delta>.001)photo.root.position.x+=(p.x-photo.root.position.x)*want/delta;
+    photo.root.rotation.y+=angDiff(p.facing,photo.root.rotation.y)*(1-Math.exp(-dt*5));
+    const gait=walkingMotion(photo,dt,1.15),ph=gait.phase,k=gait.weight;
+    photo.legs.forEach((l,i)=>{l.hip.rotation.x=Math.sin(ph+i*Math.PI)*.44*k;l.knee.rotation.x=Math.max(0,Math.sin(ph+i*Math.PI-Math.PI/2))*.67*k;});
+    photo.g.position.y=Math.abs(Math.sin(ph))*.019*k;
+    photo.head.rotation.x=p.walking?.08:-.045;
+    // No flash, dialogue popups or new audio; the scene is entirely optional.
   });
   POIS.push({n:'Højesterets indgang',quiet:true,t:'Fire søjler bærer den lyse portal foran Højesteret. Gå op ad trappen og ind i spillets lille vindfang.',x:COURT_ENTRY.x+COURT_ENTRY.nx*7,z:COURT_ENTRY.z+COURT_ENTRY.nz*7,r:7});
   POIS.push({n:'Statsministeriets indgang',quiet:true,t:'Indgangen fra Prins Jørgens Gård har mørke fyldningsdøre, en lys stenramme og nummer 11. I spillet fører døren til en lille, forenklet forhal.',x:PM_ENTRY.x+PM_ENTRY.nx*3,z:PM_ENTRY.z+PM_ENTRY.nz*3,r:6});
   POIS.push({n:'Slotspladsens presseområde',quiet:true,t:'En midlertidig opstilling med en tv-vogn, en radiovogn, kameraer, arbejdsbord og lys. Der er fri passage mellem udstyret og rundt om vognene.',x,z,r:13});
-  return {at,loc:(px,pz)=>[c*(px-x)-sn*(pz-z),sn*(px-x)+c*(pz-z)],ry,x,z};
+  return {at,loc:(px,pz)=>[c*(px-x)-sn*(pz-z),sn*(px-x)+c*(pz-z)],ry,x,z,detaljer:jul,pressTest:()=>({time:pressTime,reporter:!!reporter,photo:photo&&photo.root.position.x})};
 })();
 FX.press=PRESS;
 
