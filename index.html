@@ -2523,11 +2523,52 @@ function rytter(x, z, ry) {
   colCirc(x, z, 3.8, 6.4);
 }
 // Frederik VII on Slotspladsen: a walking horse, bowed head, uniform cap and long cloak.
+// Local Christmas foreground detail.
+function slotsSneGeometri(THREE){
+  const n=20,pos=[-.10,1,.08],ix=[],colors=[.98,.99,1];
+  for(let k=1;k<=3;k++)for(let j=0;j<n;j++){
+    const a=2*Math.PI*j/n,r=(k/3)*(1+.08*Math.cos(3*a)+.045*Math.sin(5*a)),h=[.78,.34,0][k-1];
+    pos.push(Math.cos(a)*r,h*(1+.08*Math.sin(a*2)),Math.sin(a)*r);colors.push(.86+h*.12,.91+h*.08,.97+h*.03);
+  }
+  for(let j=0;j<n;j++){
+    const q=(j+1)%n;ix.push(0,1+q,1+j);
+    for(let k=0;k<2;k++){const a=1+k*n+j,b=1+k*n+q,c=a+n,d=b+n;ix.push(a,b,c,b,d,c);}
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(ix);geo.computeVertexNormals();geo.computeBoundingSphere();return geo;
+}
+function kongePar(gx,gz,nx,nz,fri){
+  for(const a of [9.5,11,12.5,14,16])for(const d of [4,5.5,7,8.5,10]){
+    const par=[-1,1].map(s=>[gx+s*a*nz+nx*d,gz-s*a*nx+nz*d]);
+    if(par.every(p=>fri(...p)))return par;
+  }
+  return [];
+}
+function granRadius(lag,y){let r=0;for(const [b,h,w] of lag)if(y>=b&&y<=b+h)r=Math.max(r,w*(1-(y-b)/h));return r;}
 function frederikVII(x, z, ry) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; world.add(g);
-  const stone = tm('#938a80'), stoneDark = tm('#716b65'), stoneLight = tm('#aaa094');
-  const bronze = tm('#548b80'), bronzeLight = tm('#72a69a'), bronzeDark = tm('#34645e');
-  const bronzeShadow = tm('#274d49'), plaque = tm('#6d675f'), letters = tm('#c5a76d');
+  const jul=KALDATA?.spil==='huer';
+  const stone=jul?toon('#c8c0b4',{map:TX.granBase}):tm('#938a80'),stoneDark=tm('#716b65'),stoneLight=tm('#aaa094');
+  // Oxidised bronze with repeatable mottled green/brown patina.
+  const patina=jul?ctex(256,256,(c,W,H)=>{
+    const rnd=mulberry32(1857);c.fillStyle='#496858';c.fillRect(0,0,W,H);
+    for(let i=0;i<320;i++){
+      const x=rnd()*W,y=rnd()*H,r=2+rnd()*17;
+      for(const dx of [-W,0,W])for(const dy of [-H,0,H]){
+        if(x+dx+r<0||x+dx-r>W||y+dy+r<0||y+dy-r>H)continue;
+        const gr=c.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,r);
+        gr.addColorStop(0,i%5===0?'rgba(147,131,87,.36)':i%3===0?'rgba(111,158,139,.52)':'rgba(36,59,48,.43)');
+        gr.addColorStop(1,'rgba(61,89,72,0)');c.fillStyle=gr;c.fillRect(x+dx-r,y+dy-r,2*r,2*r);
+      }
+    }
+    for(let i=0;i<5000;i++){c.fillStyle=i%3?'rgba(163,180,158,.08)':'rgba(17,35,27,.12)';c.fillRect(rnd()*W,rnd()*H,1,1);}
+  }):null;
+  const metal=(old,tint)=>{
+    if(!jul)return tm(old);
+    const m=toon(tint,{map:patina,emissive:'#29342d',emissiveIntensity:.07});m.userData.sne=true;return m;
+  };
+  const bronze=metal('#548b80','#f1f0e5'),bronzeLight=metal('#72a69a','#fff8e6'),bronzeDark=metal('#34645e','#b5c5b7');
+  const bronzeShadow=metal('#274d49','#8b9b8e'),plaque=tm('#6d675f'),letters=tm('#c5a76d');
   // Granite plinth, high pedestal and projecting cornice.
   box(4.3, 0.45, 8.0, stoneDark, 0, 0, 0, { parent: g, edges: true });
   box(3.9, 0.35, 7.6, stoneLight, 0, 0.45, 0, { parent: g, edges: true });
@@ -2625,6 +2666,21 @@ function frederikVII(x, z, ry) {
   mesh(new THREE.CylinderGeometry(0.33, 0.34, 0.06, 10), bronzeShadow, 0, 5.05, -0.02, { parent: statue });
   oval(bronzeShadow, 0, 5.05, 0.20, 0.32, 0.04, 0.16); // visor
   mesh(new THREE.ConeGeometry(0.10, 0.42, 8), bronzeLight, -0.10, 5.61, -0.08, { parent: statue });
+  if(jul){
+    const sne=toon('#ffffff',{vertexColors:true,emissive:'#27313d',emissiveIntensity:.10});sne.userData.sne=true;
+    const geo=slotsSneGeometri(THREE),patch=(px,py,pz,sx,sy,sz)=>{
+      const m=mesh(geo,sne,px,py+.012,pz,{parent:g,cast:false});m.scale.set(sx,sy,sz);
+    };
+    for(const s of [-1,1]){
+      for(let j=0;j<5;j++){
+        const zz=-2.6+j*1.30;
+        patch(s*2.00,.45,zz,.12,.050,.62);patch(s*1.82,.80,zz+.12,.105,.043,.55);patch(s*1.97,5.56,zz+.08,.105,.052,.57);
+      }
+      for(let j=0;j<3;j++){const xx=-1.24+j*1.24;patch(xx,.45,s*3.90,.57,.047,.09);patch(xx,5.56,s*3.75,.54,.055,.085);}
+      for(let j=0;j<3;j++)patch(s*2.44,.023,-2.8+j*2.5,.42,.12,.99);
+    }
+    patch(.3,.022,4.23,1.28,.13,.31);patch(-.55,.022,-4.24,1.13,.11,.34);
+  }
   colCirc(x, z, 4.3, 5.85);
 }
 frederikVII(81, -51, Math.atan2(34, -23));
@@ -10943,7 +10999,7 @@ const KALENDER = (() => {
       return !treeSites.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.4);
     }
     function plant(x,z){
-      if(treeSites.length>=7||!fri(x,z,.92))return false;
+      if(treeSites.length>=7+kongeTraeer.length||!fri(x,z,.92))return false;
       treeSites.push([x,z]);const y=groundAt(x,z,3)+.04;
       potter.push(mat(x,y+.22,z,.42,.44,.42));
       stammer.push(mat(x,y+.58,z,.09,.75,.09));
@@ -10961,6 +11017,50 @@ const KALENDER = (() => {
       // No collision changes: decorative trees remain small, outside of the main walking paths.
       return true;
     }
+    // A symmetrical pair of taller trees; reject sites on roads, water or obstacles.
+    const nrm=TOWER.OUT,gate=TOWER.GATE,kongeTraeer=kongePar(gate[0],gate[1],nrm[0],nrm[1],(x,z)=>{
+      const r=1.57;
+      if(!ptIn(SLOTSPLADS_RING,x,z)||!fri(x,z,r))return false;
+      return !cols.some(c=>c.top>.6&&(c.t==='c'?Math.hypot(c.x-x,c.z-z)<c.r+r:x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r));
+    });
+    const stars=[];
+    for(const [x,z] of kongeTraeer){
+      const y=groundAt(x,z,3)+.04;treeSites.push([x,z]);potter.push(mat(x,y+.22,z,.63,.44,.63));stammer.push(mat(x,y+.67,z,.12,1,.12));
+      const lag=[[.64,1.66,1.35],[1.23,1.75,1.15],[1.87,1.72,.92],[2.53,1.55,.67],[3.18,1.37,.43]];
+      for(let j=0;j<lag.length;j++){
+        const [b,h,w]=lag[j];granTop.push(mat(x,y+b+h*.5,z,w,h,w));
+        const count=GFX.lav?9:13;
+        for(let i=0;i<count;i++){
+          const a=i*Math.PI*2/count+j*.66,yy=b+.11+.19*(i%3)/2,rr=granRadius(lag,yy);
+          gran.push(mat(x+Math.cos(a)*rr*.87,y+yy,z+Math.sin(a)*rr*.87,.24,.14,.24,a,0,.2));
+        }
+      }
+      const N=GFX.lav?56:90;
+      for(let i=0;i<N;i++){
+        const yy=.75+3.45*i/(N-1),a=i*2.399963,rr=granRadius(lag,yy)+.045;
+        lysP.push(mat(x+Math.cos(a)*rr,y+yy,z+Math.sin(a)*rr,.066,.066,.066));
+        if(i%6===2)kugler.push(mat(x+Math.cos(a+.35)*rr,y+yy,z+Math.sin(a+.35)*rr,.093,.093,.093));
+      }
+      for(const ry of [0,Math.PI/2])stars.push(mat(x,y+4.66,z,.32,.32,.32,ry));colCirc(x,z,.65,99);
+    }
+    if(stars.length){
+      const sh=new THREE.Shape();
+      for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.43:1;i?sh.lineTo(Math.cos(a)*r,Math.sin(a)*r):sh.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
+      sh.closePath();batch(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:'#ffe2a1',side:THREE.DoubleSide}),stars);
+    }
+    // Small drifts along the facade and beside the granite bollards.
+    const driv=[],snowMat=toon('#ffffff',{vertexColors:true,emissive:'#27313d',emissiveIntensity:.10});snowMat.userData.sne=true;
+    const safe=(x,z)=>ptIn(SLOTSPLADS_RING,x,z)&&!rawWater(x,z)&&!inBuilding(x,z)&&groundAt(x,z,2)<.3&&!nearRoute(x,z,4.2)
+      &&!kongeTraeer.some(p=>Math.hypot(x-p[0],z-p[1])<1.6);
+    for(const side of [-1,1])for(let a=7.8;a<32;a+=2.75){
+      const along=side*a,d=.85+.25*Math.sin(a*1.2),x=gate[0]+nrm[1]*along+nrm[0]*d,z=gate[1]-nrm[0]*along+nrm[1]*d;
+      if(safe(x,z))driv.push(mat(x,.022,z,1.28,.085+.055*(.5+.5*Math.sin(a*2)),.49,Math.atan2(nrm[0],nrm[1])));
+    }
+    for(let i=1;i<slotsBalls.length;i+=2){
+      const [x,z]=slotsBalls[i],dx=x-81,dz=z+51,l=Math.hypot(dx,dz)||1,px=x-.61*dx/l,pz=z-.61*dz/l;
+      if(safe(px,pz))driv.push(mat(px,.021,pz,.47,.075+(i%3)*.025,.66,Math.atan2(dx,dz)));
+    }
+    batch(slotsSneGeometri(THREE),snowMat,driv);
     for(const d of doorList)for(const side of [-1,1]){
       let planted=false;
       for(const out of [2.1,3.5,5.1]){for(const plus of [1.6,2.5,3.5]){const [x,z]=sted(d,side*(d.width/2+plus),out);if(plant(x,z)){planted=true;break;}}if(planted)break;}
@@ -11050,7 +11150,7 @@ const KALENDER = (() => {
       }
     });
     HOOKS.start.push(()=>{spor.length=0;state.last=null;state.carry=0;dirty=true;});
-    return {treeSites,refSites,footprints:()=>spor.length,lightPools:pool.length,garlands:doorList.length};
+    return {treeSites,kongeTraeer,slotsSneDriver:driv.length,refSites,footprints:()=>spor.length,lightPools:pool.length,garlands:doorList.length};
   }
   const julPynt=HU?juleStemning():null;
   for (const g of [world, dyn]) g.traverse(o => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) sneMat(m); });
