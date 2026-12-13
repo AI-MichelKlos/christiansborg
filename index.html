@@ -3258,26 +3258,155 @@ function crownAt(parent, x, y, z, r) {   // a small gold crown
   const cs = Math.cos(ry), sn = Math.sin(ry);
   const wp = (lx, lz) => [C[0] + lx * cs + lz * sn, C[1] - lx * sn + lz * cs];   // local → world
   const win = (kind, lx, y, lz, face, w, h) => { const [x, z] = wp(lx, lz); addWin(kind, x, y, z, ry + face, w, h, 0.55); };
-  const brick = toon('#ffffff', { map: brickTex('#b5553b', '#7d3a2b') }), sand = tm('#e6d6b0'), cop = tm('#5aa58e'), copD = tm('#468a75');
+  const jul=KALDATA?.spil==='huer';
+  // Local textures for the historic Borsen; do not change shared brickTex or crownAt.
+  const boersBrick=jul?ctex(512,512,(c,W,H)=>{
+    const rand=mulberry32(1624),rows=24,cols=8,bw=W/cols,bh=H/rows;
+    c.fillStyle='#aa9181';c.fillRect(0,0,W,H);
+    for(let j=0;j<rows;j++)for(let i=-1;i<=cols;i++){
+      const x=(i+(j%2)*.5)*bw,y=j*bh,q=Math.floor(rand()*26)-13;
+      const gr=c.createLinearGradient(0,y,0,y+bh);
+      gr.addColorStop(0,'rgb('+(177+q)+','+(94+q)+','+(69+q)+')');
+      gr.addColorStop(1,'rgb('+(150+q)+','+(66+q)+','+(50+q)+')');
+      c.fillStyle=gr;c.fillRect(x+1.15,y+1.25,bw-2.3,bh-2.5);
+      c.fillStyle='rgba(248,211,172,.13)';c.fillRect(x+2,y+2,bw-4,1);
+    }
+    for(let i=0;i<12500;i++){c.fillStyle=rand()<.52?'rgba(246,207,168,.065)':'rgba(59,29,25,.085)';c.fillRect(rand()*W,rand()*H,1+rand(),1);}
+  },{rep:1/2.0}):null;
+  const roofTex=jul?ctex(256,256,(c,W,H)=>{
+    const rand=mulberry32(1640);
+    c.fillStyle='#63927e';c.fillRect(0,0,W,H);
+    for(let i=0;i<135;i++){
+      const x=rand()*W,y=rand()*H,rx=4+rand()*19;
+      const gr=c.createRadialGradient(x,y,0,x,y,rx);
+      gr.addColorStop(0,i%3===0?'rgba(69,109,91,.30)':'rgba(139,174,151,.23)');
+      gr.addColorStop(1,'rgba(99,146,126,0)');c.fillStyle=gr;c.fillRect(x-rx,y-rx,2*rx,2*rx);
+    }
+    for(let i=0;i<2200;i++){c.fillStyle=i%2?'rgba(180,198,168,.045)':'rgba(35,67,52,.055)';c.fillRect(rand()*W,rand()*H,1,2);}
+  },{rep:1/3.2}):null;
+  const brick=toon('#ffffff',{map:boersBrick||brickTex('#b5553b','#7d3a2b')});
+  const sand=tm(jul?'#d4c6a9':'#e6d6b0'),sandL=tm('#e1d3b6'),sandD=tm('#aa9d82');
+  const cop=jul?toon('#ffffff',{map:roofTex}):tm('#5aa58e'),copD=tm(jul?'#527d69':'#468a75'),copL=tm('#779b87');
+  const bronze=tm('#536f61'),bronzeD=tm('#364c42'),bronzeL=tm('#829c81');
+  // Repeated facade mouldings use a handful of instance batches, not hundreds of draw calls.
+  const batches=new Map(),tmpPos=new THREE.Vector3(),tmpScale=new THREE.Vector3(),tmpQuat=new THREE.Quaternion(),tmpEuler=new THREE.Euler();
+  const trim=(m,x,y,z,w,h,d,ry0=0,rx0=0,rz0=0)=>{
+    if(!jul)return;
+    const matrix=new THREE.Matrix4().compose(tmpPos.set(x,y,z),tmpQuat.setFromEuler(tmpEuler.set(rx0,ry0,rz0,'YXZ')),tmpScale.set(w,h,d));
+    if(!batches.has(m))batches.set(m,[]);batches.get(m).push(matrix);
+  };
+  function beam(m,A,B,w,d){
+    const v=new THREE.Vector3(B[0]-A[0],B[1]-A[1],B[2]-A[2]),len=v.length();
+    if(!jul||len<1e-6)return;
+    const matrix=new THREE.Matrix4().compose(tmpPos.set((A[0]+B[0])*.5,(A[1]+B[1])*.5,(A[2]+B[2])*.5),
+      tmpQuat.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize()),tmpScale.set(w,len,d));
+    if(!batches.has(m))batches.set(m,[]);batches.get(m).push(matrix);
+  }
+  function vinduesSten(x,y,z,face,w,h,top=true){
+    if(!jul)return;
+    const p=(u,v)=>[x+Math.cos(face)*u+Math.sin(face)*v,z-Math.sin(face)*u+Math.cos(face)*v];
+    const f=(m,u,y0,v,w0,h0,d)=>{const [px,pz]=p(u,v);trim(m,px,y0,pz,w0,h0,d,face);};
+    for(const k of [-1,1]){
+      f(sand,k*(w*.5+.105),y,.055,.19,h+.14,.20);
+      f(sandL,k*(w*.5+.19),y,.10,.055,h+.17,.12);
+    }
+    f(sandD,0,y-h*.5-.13,.12,w+.54,.11,.34);
+    f(sandL,0,y-h*.5-.06,.10,w+.48,.09,.37);
+    if(top){
+      f(sand,0,y+h*.5+.085,.06,w+.42,.18,.24);
+      f(sandL,0,y+h*.5+.20,.13,w+.50,.075,.33);
+    }
+  }
   box(L, WALL, W, brick, 0, 0, 0, { parent: g, edges: true });
   box(L + 0.3, 0.9, W + 0.3, sand, 0, 0, 0, { parent: g, cast: false });                     // plinth
   box(L + 0.2, 0.35, W + 0.2, sand, 0, 4.7, 0, { parent: g, cast: false });                  // band between the floors
   box(L + 0.5, 0.5, W + 0.5, sand, 0, WALL - 0.25, 0, { parent: g, edges: true });           // cornice
   gableRoof(L, W, RISE, cop, 0, WALL + 0.25, 0, { parent: g, over: 0.3, capMat: copD });
+  function boersRoofHeight(z,wall,half,rise,th=.25){
+    return wall+.25+rise-Math.abs(z)*rise/half+th/Math.cos(Math.atan2(rise,half));
+  }
+  if(jul){
+    // Standing seams follow the actual roof slope and stop short of the ridge cap.
+    for(const side of [-1,1]){
+      for(let x=-L/2+.65;x<L/2;x+=1.55){
+        if(Math.abs(x)<2.65)continue;
+        const z1=side*.28,z2=side*(W/2+.12);
+        beam(copD,[x,boersRoofHeight(z1,WALL,W/2,RISE)+.028,z1],[x,boersRoofHeight(z2,WALL,W/2,RISE)+.028,z2],.062,.062);
+      }
+      trim(copD,0,WALL+.19,side*(W/2+.32),L+.56,.15,.22);
+      trim(sandD,0,4.62,side*(W/2+.14),L+.1,.12,.17);
+      trim(sandL,0,5.08,side*(W/2+.12),L+.10,.12,.19);
+      trim(sandL,0,WALL+.04,side*(W/2+.24),L+.5,.14,.27);
+    }
+  }
   // a Dutch gable: steps that get narrower toward the top (half width hw, height h, thickness th)
   const R = [[1, 0], [1, 0.07], [0.87, 0.13], [0.87, 0.26], [0.73, 0.31], [0.73, 0.44], [0.58, 0.49], [0.58, 0.62], [0.42, 0.67], [0.42, 0.8], [0.25, 0.85], [0.25, 0.94], [0.1, 0.97], [0, 1]];
   const dutch = (hw, h, th) => prismGeo([...R.map(([u, v]) => [u * hw, v * h]), ...R.slice(0, -1).reverse().map(([u, v]) => [-u * hw, v * h])], th);
+  // Stone coping traces the existing stepped Renaissance silhouettes.
+  function gavlSten(x,z,face,hw,height,base){
+    if(!jul)return;
+    const p=(u,y,v)=>[x+Math.cos(face)*u+Math.sin(face)*v,base+y,z-Math.sin(face)*u+Math.cos(face)*v];
+    for(const side of [-1,1]){
+      for(let j=1;j<R.length;j++){
+        const [u0,v0]=R[j-1],[u1,v1]=R[j];
+        const A=p(side*u0*hw,v0*height,.07),B=p(side*u1*hw,v1*height,.07);
+        beam(sand,A,B,.19,.23);
+        if(Math.abs(u0-u1)>.02){
+          const q=p(side*u1*hw,v1*height+.055,.125);
+          trim(sandL,q[0],q[1],q[2],Math.max(.32,Math.abs(u0-u1)*hw*.80),.11,.36,face);
+        }
+      }
+      const q=p(side*hw*.91,.15,.11);trim(sand,q[0],q[1],q[2],.44,.38,.35,face);
+      const q2=p(side*hw*.52,height*.44,.10);trim(sandL,q2[0],q2[1],q2[2],.30,.16,.31,face);
+    }
+    // Projecting horizontal courses and the finial foot.
+    for(const [f,w] of [[.08,1.92],[.32,1.42],[.55,.97],[.79,.58]]){
+      const q=p(0,height*f,.065);trim(sand,q[0],q[1],q[2],hw*w,.13,.24,face);
+    }
+    const q=p(0,height-.07,.055);trim(sandL,q[0],q[1],q[2],.62,.17,.42,face);
+  }
   for (const s of [-1, 1]) {   // the two big end gables
     const ge = dutch(W / 2, 12.5, 1.0); ge.rotateY(Math.PI / 2);
     mesh(ge, brick, s * (L / 2 - 0.2), WALL, 0, { parent: g, edges: 30 });
+    gavlSten(s*(L/2+.31),0,s*Math.PI/2,W/2,12.5,WALL);
     mesh(new THREE.ConeGeometry(0.35, 1.6, 8), sand, s * (L / 2 - 0.2), WALL + 13.3, 0, { parent: g });
-    for (const [y, xs] of [[WALL + 2.2, [-6, -2, 2, 6]], [WALL + 5.8, [-3.5, 0, 3.5]], [WALL + 9.0, [0]]]) for (const lz of xs) win('rect', s * (L / 2 + 0.38), y, lz, s * Math.PI / 2, 1.2, 1.9);
-    for (const lz of [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]) for (const y of [2.7, 6.9]) if (!(s < 0 && Math.abs(lz) < 2 && y < 4)) win('rect', s * (L / 2 + WOFF), y, lz, s * Math.PI / 2, 1.3, 2.2);
+    for (const [y, xs] of [[WALL + 2.2, [-6, -2, 2, 6]], [WALL + 5.8, [-3.5, 0, 3.5]], [WALL + 9.0, [0]]]) for (const lz of xs){
+      win('rect',s*(L/2+.38),y,lz,s*Math.PI/2,1.2,1.9);vinduesSten(s*(L/2+.38),y,lz,s*Math.PI/2,1.2,1.9);
+    }
+    for (const lz of [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]) for (const y of [2.7, 6.9]) if (!(s < 0 && Math.abs(lz) < 2 && y < 4)){
+      win('rect',s*(L/2+WOFF),y,lz,s*Math.PI/2,1.3,2.2);vinduesSten(s*(L/2+WOFF),y,lz,s*Math.PI/2,1.3,2.2);
+    }
   }
   win('doorArch', -(L / 2 + WOFF), 1.75, 0, -Math.PI / 2, 2.4, 3.5);   // the main door, toward Christiansborg
+  if(jul){
+    // Keep the decorative doorway and all street collisions unchanged.
+    const door=new THREE.Group();door.position.set(-L/2-WOFF,0,0);door.rotation.y=-Math.PI/2;g.add(door);
+    for(const k of [-1,1]){
+      box(.32,2.35,.35,sand,k*1.40,0,.10,{parent:door,cast:false});
+      box(.49,.22,.46,sandL,k*1.40,0,.13,{parent:door,cast:false});
+      box(.44,.19,.45,sandL,k*1.40,2.17,.13,{parent:door,cast:false});
+    }
+    mesh(new THREE.TorusGeometry(1.40,.17,7,24,Math.PI),sand,0,2.30,.14,{parent:door,cast:false});
+    box(.43,.29,.45,sandL,0,3.54,.15,{parent:door,cast:false});
+    box(3.55,.17,.48,sandL,0,4.03,.12,{parent:door,cast:false});
+    const ped=prismGeo([[-1.60,0],[1.60,0],[0,.65]],.30);
+    mesh(ped,sand,0,4.20,.12,{parent:door,cast:false});
+  }
   // windows on the long sides, two floors
   const N = 34;
-  for (let i = 0; i < N; i++) { const lx = -L / 2 + 2 + (i + 0.5) * (L - 4) / N; for (const s of [-1, 1]) for (const y of [2.7, 6.9]) win('rect', lx, y, s * (W / 2 + WOFF), s > 0 ? 0 : Math.PI, 1.3, 2.2); }
+  for (let i=0;i<N;i++){
+    const lx=-L/2+2+(i+.5)*(L-4)/N;
+    for(const side of [-1,1])for(const y of [2.7,6.9]){
+      const z=side*(W/2+WOFF),face=side>0?0:Math.PI;
+      win('rect',lx,y,z,face,1.3,2.2);vinduesSten(lx,y,z,face,1.3,2.2);
+      if(jul&&i%3===0&&y>5){
+        const xx=lx+(L-4)/N/2;
+        trim(sand,xx,6.75,z+side*.06,.24,3.20,.19,face);
+        trim(sandL,xx,5.12,z+side*.095,.37,.22,.28,face);
+        trim(sandL,xx,8.35,z+side*.095,.37,.21,.28,face);
+      }
+    }
+  }
   // ten small gables along each long side, each with a window
   for (let i = 0; i < 10; i++) {
     const lx = -L / 2 + 9 + i * (L - 18) / 9;
@@ -3285,29 +3414,108 @@ function crownAt(parent, x, y, z, r) {   // a small gold crown
       mesh(dutch(2.3, 5.4, 0.7), brick, lx, WALL - 0.05, s * (W / 2 - 0.35), { parent: g, edges: 30 });
       box(4.4, 3.6, 4.4, brick, lx, WALL, s * (W / 2 - 2.6), { parent: g });
       mesh(new THREE.ConeGeometry(0.18, 0.8, 6), sand, lx, WALL + 5.7, s * (W / 2 - 0.35), { parent: g });
-      win('rect', lx, WALL + 2.1, s * (W / 2 + WOFF), s > 0 ? 0 : Math.PI, 1.1, 1.8);
+      const f=s>0?0:Math.PI;
+      win('rect',lx,WALL+2.1,s*(W/2+WOFF),f,1.1,1.8);
+      vinduesSten(lx,WALL+2.1,s*(W/2+WOFF),f,1.1,1.8);
+      gavlSten(lx,s*(W/2+.025),f,2.3,5.4,WALL-.05);
+      if(jul){
+        // A copper ridge and narrow decorative stone strip at the dormer foot.
+        trim(sandL,lx,WALL+.07,s*(W/2+.10),4.8,.14,.28,f);
+        for(const t of [-1,1])trim(sand,lx+t*1.8,WALL+.67,s*(W/2+.075),.32,1.18,.23,f);
+      }
     }
   }
   // the dragon spire in the middle of the roof
   box(4.6, 4.6, 4.6, cop, 0, RIDGE - 2.6, 0, { parent: g, edges: true });
   box(5.2, 0.45, 5.2, copD, 0, RIDGE + 2.0, 0, { parent: g, edges: true });
   const Y0 = RIDGE + 2.45;
+  function boersTailPoint(t,k){
+    const a=Math.PI/4+k*Math.PI/2+t*Math.PI*9;
+    const r=1.15*(1-t)+.14;
+    return [Math.sin(a)*r,.3+t*28,Math.cos(a)*r];
+  }
+  if(jul){
+    for(const s of [-1,1]){
+      trim(copD,0,RIDGE+1.87,s*2.35,4.75,.20,.25);
+      trim(copD,s*2.35,RIDGE+1.87,0,.25,.20,4.75);
+      for(const q of [-1,1])trim(copL,s*2.12,RIDGE-.22,q*2.12,.18,4.12,.18);
+    }
+  }
   for (let k = 0; k < 4; k++) {   // four dragons with their heads out to the corners
     const a = Math.PI / 4 + k * Math.PI / 2, d = new THREE.Group(); d.position.set(Math.sin(a) * 1.0, Y0 + 0.45, Math.cos(a) * 1.0); d.rotation.y = a; g.add(d);
-    mesh(new THREE.CapsuleGeometry(0.42, 2.0, 4, 8), cop, 0, 0, 1.1, { parent: d, rx: Math.PI / 2 + 0.2 });
-    mesh(new THREE.BoxGeometry(0.62, 0.55, 1.0), cop, 0, -0.25, 2.55, { parent: d, edges: 30 });
-    mesh(new THREE.BoxGeometry(0.52, 0.16, 0.8), copD, 0, -0.62, 2.62, { parent: d });
-    for (const s of [-1, 1]) { mesh(new THREE.ConeGeometry(0.1, 0.45, 5), GOLD, s * 0.2, 0.15, 2.3, { parent: d, rx: -0.5 }); mesh(new THREE.SphereGeometry(0.07, 6, 5), GOLD, s * 0.25, -0.1, 2.95, { parent: d }); }
+    if(!jul){
+      mesh(new THREE.CapsuleGeometry(.42,2,4,8),cop,0,0,1.1,{parent:d,rx:Math.PI/2+.2});
+      mesh(new THREE.BoxGeometry(.62,.55,1),cop,0,-.25,2.55,{parent:d,edges:30});
+      mesh(new THREE.BoxGeometry(.52,.16,.8),copD,0,-.62,2.62,{parent:d});
+      for(const s of [-1,1]){
+        mesh(new THREE.ConeGeometry(.1,.45,5),GOLD,s*.2,.15,2.3,{parent:d,rx:-.5});
+        mesh(new THREE.SphereGeometry(.07,6,5),GOLD,s*.25,-.1,2.95,{parent:d});
+      }
+    }else{
+      // Four weathered copper sculptures, each with a distinct snout, jaw,
+      // brow, horns, claws and small relief ridges. No new moving parts.
+      const geo=new THREE.SphereGeometry(1,10,7);
+      const oval=(m,x,y,z,sx,sy,sz)=>{const q=mesh(geo,m,x,y,z,{parent:d,cast:false});q.scale.set(sx,sy,sz);return q;};
+      const taper=(m,A,B,r0,r1)=>{
+        const v=new THREE.Vector3(B[0]-A[0],B[1]-A[1],B[2]-A[2]);
+        const q=mesh(new THREE.CylinderGeometry(r1,r0,v.length(),8),m,(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2,{parent:d,cast:false});
+        q.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());
+      };
+      oval(bronze,0,.02,1.05,.48,.52,1.02);
+      oval(bronzeL,0,.13,1.86,.42,.49,.60);
+      oval(bronze,0,-.12,2.29,.40,.40,.50);
+      oval(bronze,0,-.26,2.74,.34,.25,.53);
+      oval(bronzeD,0,-.46,2.79,.29,.085,.48);
+      oval(bronzeL,0,-.58,2.70,.29,.13,.42);
+      for(const s of [-1,1]){
+        oval(bronzeD,s*.28,-.05,2.48,.093,.069,.076);
+        oval(bronzeL,s*.28,.04,2.43,.125,.065,.16);
+        oval(bronzeD,s*.20,-.26,3.14,.064,.043,.039);
+        taper(bronzeL,[s*.22,.20,2.12],[s*.35,.49,1.89],.12,.075);
+        taper(bronze,[s*.35,.49,1.89],[s*.38,.67,1.64],.075,.008);
+        taper(bronze,[s*.31,-.13,1.23],[s*.67,-.39,1.50],.17,.10);
+        taper(bronze,[s*.67,-.39,1.50],[s*.62,-.54,2.03],.10,.07);
+        for(let j=0;j<3;j++)taper(bronzeD,[s*.62+(j-1)*.063,-.54,1.96],[s*.62+(j-1)*.078,-.58,2.18],.035,.006);
+        for(let j=0;j<5;j++)oval(bronzeL,s*.34,.13, .57+j*.22,.073,.105,.15);
+      }
+      for(let i=0;i<6;i++)taper(bronzeL,[0,.32,.54+i*.25],[0,.50+(i%2)*.07,.42+i*.25],.09,.008);
+    }
   }
   for (let k = 0; k < 4; k++) {   // their tails twist together up the spire
-    const pts = [];
-    for (let i = 0; i <= 80; i++) { const t = i / 80, a = Math.PI / 4 + k * Math.PI / 2 + t * Math.PI * 9, r = 1.15 * (1 - t) + 0.14; pts.push(new THREE.Vector3(Math.sin(a) * r, Y0 + 0.3 + t * 28, Math.cos(a) * r)); }
-    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.3, 6), cop, 0, 0, 0, { parent: g });
+    const pts=[];
+    for(let i=0;i<=80;i++){const p=boersTailPoint(i/80,k);pts.push(new THREE.Vector3(p[0],Y0+p[1],p[2]));}
+    const path=new THREE.CatmullRomCurve3(pts),segments=jul?144:160,radial=jul?8:6;
+    const tube=new THREE.TubeGeometry(path,segments,.3,radial);
+    if(jul){
+      // The tails taper towards the crowns rather than merging into one thick rod.
+      const p=tube.attributes.position;
+      for(let i=0;i<=segments;i++){
+        const u=i/segments,center=path.getPointAt(u),scale=1-.70*u;
+        for(let j=0;j<=radial;j++){
+          const idx=i*(radial+1)+j;
+          p.setXYZ(idx,center.x+(p.getX(idx)-center.x)*scale,center.y+(p.getY(idx)-center.y)*scale,center.z+(p.getZ(idx)-center.z)*scale);
+        }
+      }
+      p.needsUpdate=true;tube.computeVertexNormals();tube.computeBoundingSphere();
+    }
+    mesh(tube,jul?(k%2?bronze:bronzeL):cop,0,0,0,{parent:g});
   }
   const T = Y0 + 28.3;
   crownAt(g, 0, T + 0.4, 0, 0.85); crownAt(g, 0, T + 2.1, 0, 0.68); crownAt(g, 0, T + 3.6, 0, 0.52);
   mesh(new THREE.CylinderGeometry(0.06, 0.12, 2.2, 6), copD, 0, T + 5.0, 0, { parent: g });
-  mesh(new THREE.SphereGeometry(0.22, 8, 6), GOLD, 0, T + 6.1, 0, { parent: g });
+  mesh(new THREE.SphereGeometry(.22,8,6),GOLD,0,T+6.1,0,{parent:g});
+  if(jul){
+    for(const [yy,rr] of [[T+.08,.82],[T+1.78,.65],[T+3.33,.50]]){
+      mesh(new THREE.TorusGeometry(rr,.045,5,20),GOLD,0,yy,0,{parent:g,rx:Math.PI/2,cast:false});
+    }
+    // All repeated stone/roof mouldings in one draw per material.
+    const geo=new THREE.BoxGeometry(1,1,1);
+    for(const [material,matrices] of batches){
+      const im=new THREE.InstancedMesh(geo,material,matrices.length);
+      matrices.forEach((m,i)=>im.setMatrixAt(i,m));im.instanceMatrix.needsUpdate=true;
+      im.castShadow=false;im.receiveShadow=true;im.computeBoundingSphere();g.add(im);
+    }
+  }
 }
 
 // ======================================================================== DET KONGELIGE BIBLIOTEK, DEN SORTE DIAMANT OG TØJHUSMUSEET
