@@ -17,6 +17,8 @@
 //  13. Slotspladsen nord for faren: et juletræssalg med stativ, savbuk, nettemaskine og en tændt olietønde
 //  14. Slotspladsen vest for statuen: to nisser, der skubber en alt for stor snebold og giver slip, når Ida kommer
 //  15. Slotspladsen øst for statuen: et luciaoptog på otte børn med lys, der går langsomt rundt i en oval
+//  16. Bibliotekshaven ved juletræet: Michel fra Danske A-kasser står med et skilt og vinker en julehilsen til sine
+//      kolleger. Det er den eneste scene, der henvender sig direkte til den, der spiller
 //
 // index.html kalder episoder(...) én gang i KALENDER-blokken og derefter update(dt, t, pos, ude) i hver frame.
 // Ydelse: alle figurer er bagt til få meshes (menneske() i index.html), geometri og materialer deles, hver scene vises
@@ -2463,6 +2465,74 @@ export function episoder(H) {
           else { dPos[(i * 2 + n) * 3 + 1] = -9; dFarve[(i * 2 + n) * 4 + 3] = 0; } }
       }
       dGeo.attributes.position.needsUpdate = true; dGeo.attributes.color.needsUpdate = true;
+    };
+  });
+
+  // ---------------------------------------------------------------- 16. Julehilsenen ved juletræet i Bibliotekshaven
+  // Michel fra Danske A-kasser står ved det store juletræ med et skilt og vinker, når Ida kommer hen. Hilsenen er til
+  // hans kolleger, og det er den eneste scene, der henvender sig direkte til den, der spiller. Han står mellem træet og
+  // bassinet og vender ud mod haven, så skiltet kan læses, inden man når frem til træet.
+  const HILSEN_RY = Math.atan2(-0.837, 0.552);   // han kigger mod bassinet, altså den vej folk kommer fra
+  scene(96.6, 154.9, HILSEN_RY, (g, e) => {
+    // skiltet: tegnet på et lærred, så teksten står skarpt. Det får ikke sne på.
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const c = cv.getContext('2d');
+    c.fillStyle = '#f7f2e6'; c.fillRect(0, 0, 1024, 512);
+    c.strokeStyle = '#2f5f3a'; c.lineWidth = 18; c.strokeRect(9, 9, 1006, 494);
+    c.strokeStyle = '#b3262a'; c.lineWidth = 6; c.strokeRect(40, 40, 944, 432);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#b3262a'; c.font = '800 84px Georgia, serif'; c.fillText('Hej DAK-kollegaer!', 512, 152, 860);
+    c.fillStyle = '#2f5f3a'; c.font = '800 74px Georgia, serif'; c.fillText('God jul til jer alle!!!', 512, 266, 860);
+    c.fillStyle = '#6b5a44'; c.font = 'italic 600 54px Georgia, serif'; c.fillText('Michel', 512, 392, 480);
+    const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+    const skiltMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }); skiltMat.userData.sne = true;
+    // skiltet sidder på en kort stang i den ene hånd og bliver holdt lodret hver frame
+    const skiltIHaand = (sh, part, m, el) => {
+      const h = holdGruppe(el);
+      stk(G.cyl, M.moerktTrae, h, 0, 0.48, -0.025, 0.016, 1.3, 0.016).userData.fri = true;
+      const bag = new THREE.Mesh(G.kasse, M.trae); bag.position.set(-0.58, 1.06, -0.018); bag.scale.set(1.4, 0.73, 0.035);
+      bag.userData.fri = true; h.add(bag);
+      const plade = new THREE.Mesh(new THREE.PlaneGeometry(1.34, 0.67), skiltMat);
+      plade.position.set(-0.58, 1.06, 0.004); plade.userData.fri = true; h.add(plade);
+    };
+    // Michel selv: gråt kort hår, lys blå skjorte, sorte bukser og 190 cm høj
+    const michel = placer(demonstrant({
+      coat: '#9cc3e8', trousers: '#1d1d20', skin: '#f0c6a6', hair: '#8e8d87', hairStyle: 'kort', scale: 1.1,
+      ansigt: [kinder()], toej: [knapper('#eef3f8', [0.92, 1.06, 1.2, 1.34])],
+      vanter: ['#f0c6a6'], stoevle: ['#1d1d20'],
+      arm: [skiltIHaand, null], boej: [0.62, 0.28],
+    }), g, 0, 0, 0);
+    colCirc(...e.ver(0, 0), 0.55, 2.2);
+    const qA = new THREE.Quaternion(), qB = new THREE.Quaternion();
+    function lodret(f, i) {   // skiltet står lodret, uanset hvordan armen drejer
+      const h = f.elbows[i].userData.hold; if (!h) return;
+      h.parent.updateWorldMatrix(true, false); h.parent.getWorldQuaternion(qA).invert();
+      f.root.getWorldQuaternion(qB); h.quaternion.copy(qA.multiply(qB));
+    }
+    let vinkT = 9, varNaer = false, sagt = false;
+    return (t, dt, pos) => {
+      const d = Math.hypot(pos.x - e.x, pos.z - e.z), naer = d < 14;   // han ser hende komme et stykke væk
+      if (naer && !varNaer) { vinkT = 0; sagt = false; }
+      varNaer = naer; vinkT += dt;
+      // han vinker, mens Ida er i nærheden, og lader armen falde igen bagefter
+      const vink = naer ? 1 : Math.max(0, 1 - vinkT * 0.6);
+      const arm = michel.arms[1], k = 1 - Math.exp(-dt * 7);
+      arm.rotation.x += (-0.2 - 1.35 * vink - arm.rotation.x) * k;
+      arm.rotation.z += (-0.1 - (0.72 + Math.sin(t * 7.2) * 0.3) * vink - arm.rotation.z) * k;
+      michel.elbows[1].rotation.x += (-0.28 - 0.2 * vink - michel.elbows[1].rotation.x) * k;
+      // lidt liv: han vipper på fødderne, og hovedet følger Ida
+      michel.g.position.y = Math.abs(Math.sin(t * 1.5)) * 0.013;
+      michel.g.rotation.z = Math.sin(t * 1.5) * 0.012;
+      let mal = Math.atan2(pos.x - e.x, pos.z - e.z) - HILSEN_RY;
+      mal = ((mal + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      const kig = Math.max(-1.05, Math.min(1.05, mal));
+      michel.head.rotation.y += ((naer ? kig : 0) - michel.head.rotation.y) * (1 - Math.exp(-dt * 3));
+      michel.head.rotation.x = Math.sin(t * 0.9) * 0.03;
+      lodret(michel, 0);
+      if (naer && !sagt && vinkT > 0.8 && H.toast) {
+        sagt = true;
+        const el = document.getElementById('toast');
+        if (!el || el.hidden) H.toast('Michel: Glædelig jul til alle jer i Danske A-kasser. Tak for i år!');
+      }
     };
   });
 
