@@ -17,8 +17,8 @@
 //  13. Slotspladsen nord for faren: et juletræssalg med stativ, savbuk, nettemaskine og en tændt olietønde
 //  14. Slotspladsen vest for statuen: to nisser, der skubber en alt for stor snebold og giver slip, når Ida kommer
 //  15. Slotspladsen øst for statuen: et luciaoptog på otte børn med lys, der går langsomt rundt i en oval
-//  16. Bibliotekshaven ved juletræet: Michel fra Danske A-kasser står med et skilt og vinker en julehilsen til sine
-//      kolleger. Det er den eneste scene, der henvender sig direkte til den, der spiller
+//  16. Højbro Plads, lige ved startstedet: Michel fra Danske A-kasser står med et skilt og vinker en julehilsen til
+//      sine kolleger. Det er den eneste scene, der henvender sig direkte til den, der spiller
 //
 // index.html kalder episoder(...) én gang i KALENDER-blokken og derefter update(dt, t, pos, ude) i hver frame.
 // Ydelse: alle figurer er bagt til få meshes (menneske() i index.html), geometri og materialer deles, hver scene vises
@@ -2468,12 +2468,13 @@ export function episoder(H) {
     };
   });
 
-  // ---------------------------------------------------------------- 16. Julehilsenen ved juletræet i Bibliotekshaven
-  // Michel fra Danske A-kasser står ved det store juletræ med et skilt og vinker, når Ida kommer hen. Hilsenen er til
-  // hans kolleger, og det er den eneste scene, der henvender sig direkte til den, der spiller. Han står mellem træet og
-  // bassinet og vender ud mod haven, så skiltet kan læses, inden man når frem til træet.
-  const HILSEN_RY = Math.atan2(-0.837, 0.552);   // han kigger mod bassinet, altså den vej folk kommer fra
-  scene(96.6, 154.9, HILSEN_RY, (g, e) => {
+  // ---------------------------------------------------------------- 16. Julehilsenen på Højbro Plads
+  // Michel fra Danske A-kasser står med et skilt og vinker. Hilsenen er til hans kolleger, og det er den eneste scene,
+  // der henvender sig direkte til den, der spiller. Han står få skridt fra startstedet ved Absalon og vender tilbage mod
+  // det, så skiltet kan læses, så snart spillet begynder. Han står til højre for sigtelinjen ud mod den første hue på
+  // Højbro, så han ikke skygger for den.
+  const HILSEN_RY = Math.atan2(-4.2, -6.5);   // han kigger tilbage mod startstedet
+  scene(-0.8, -205.5, HILSEN_RY, (g, e) => {
     // skiltet: tegnet på et lærred, så teksten står skarpt. Det får ikke sne på.
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const c = cv.getContext('2d');
     c.fillStyle = '#f7f2e6'; c.fillRect(0, 0, 1024, 512);
